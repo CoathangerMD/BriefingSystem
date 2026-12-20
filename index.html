@@ -311,9 +311,9 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
         <button id="thr">Reset colors</button>
       </div>
       <div class="row"><b class="rl">Export</b>
-        <button id="intro" aria-pressed="true">Boxes open at start of recording: on</button>
-        <button id="outro" aria-pressed="true">Boxes wink out at end of recording: on</button>
-        <button id="outrosnd" aria-pressed="true">Static sound at the end: on</button>
+        <button id="intro" aria-pressed="true">Fade in at the start: on</button>
+        <button id="outro" aria-pressed="true">Fade out at the end: on</button>
+        <button id="outrosnd" aria-pressed="true">Radio static in the fade out: on</button>
       </div>
       <div class="row"><b class="rl">Presets</b>
         <select id="pre" aria-label="Color presets"></select>
@@ -459,8 +459,8 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
           <ul>
             <li><b>Play / Stop</b> runs the voice file. <b>Pause</b> freezes the voice, the video recording and the radar together; make any changes you like while paused, then press <b>Resume</b> and they appear in the video straight away.</li>
             <li><b>Export video</b> starts a recording that includes the voice, then asks to save a video file when the voice ends. If the save is missed, <b>Save video</b> in the top row offers it again. <b>Keep this browser tab in view while exporting</b>, or the recording freezes.</li>
-            <li>With <b>Boxes open at start of recording</b> on (Look tab, or <kbd>O</kbd>), the video opens on an empty screen and every box grows into view one after another before the voice starts. Turn it off for a plain start.</li>
-            <li>With <b>Boxes wink out at end of recording</b> on (Look tab, or <kbd>Q</kbd>), the voice ends and radio interference builds across the screen, then each window collapses to a bright line and winks out in turn, with a burst of static in the audio (<b>Static sound at the end</b> turns the sound off).</li>
+            <li>With <b>Fade in at the start</b> on (Look tab, or <kbd>O</kbd>), the whole screen fades up from black and the voice starts once the picture is fully visible. Turn it off for a plain start.</li>
+            <li>With <b>Fade out at the end</b> on (Look tab, or <kbd>Q</kbd>), the whole screen fades to black after the voice ends. <b>Radio static in the fade out</b> adds interference to the picture and the sound; turn it off for a clean, silent fade.</li>
             <li><b>Export frame</b> chooses the video shape: <i>match screen</i> uses your window's proportions, <i>16:9</i> uses a fixed widescreen frame.</li>
           </ul>
         </details>
@@ -639,7 +639,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <p>CRT lines and bevel give the monitor feel; the theme recolors the scope and panels. Try the built-in looks, then restore yours.</p>
             <div class="sbtns"><button data-sample="crt">CRT off, then on</button><button data-sample="preset:Green (default)">Green</button><button data-sample="preset:Amber terminal">Amber</button><button data-sample="preset:Blue radar">Blue</button><button data-sample="preset:Red alert">Red alert</button><button data-sample="restorecolors">Restore my colors</button></div></div>
           <div class="scard"><h4>Opening and ending of a recording</h4>
-            <p>Exporting video opens with the boxes growing in one after another, and ends with radio static and each window winking out. Preview both without recording.</p>
+            <p>An exported video fades in from black and fades out to black, as one whole screen. Preview both without recording.</p>
             <div class="sbtns"><button data-sample="intro">Preview the opening</button><button data-sample="outro">Preview the ending</button></div></div>
           <div class="scard"><h4>Cues, pause and export</h4>
             <p>To build a timed show: turn on <b>Record cues</b>, press Play, then swap speakers and open or hide boxes at the right moments. Turn recording off and play again to replay them. <b>Pause</b> freezes the voice and the video so you can change things, then resume. Everything is captured by <b>Export video</b>.</p>
@@ -1123,16 +1123,10 @@ function animStep(){
   }
   if(done)clearAnim();
 }
-// Opening sequence for a recording: every visible box grows out of the empty screen, one after another
+// Opening of a recording: the whole screen fades in from black
 let introOn=true;try{introOn=localStorage.getItem('mbIntro')!=='0'}catch(e){}
-const INTRO_PREROLL=1500;
-function startIntro(){
-  clearAnim();
-  const items={};let i=0;
-  for(const id of ['b1','b2','b4','b5','b3']){const l=boxRect(id);if(!l)continue;items[id]={f:collapsed(l),t:l,b:l,d:i*130,dur:650};i++}
-  layAnim={t0:performance.now(),items,of:stFlags(),e:0,ee:{},intro:true};
-  animStep();
-}
+const INTRO_MS=2200,INTRO_PREROLL=2200;   // the voice starts once the picture is fully up
+function startIntro(){clearAnim();outro=null;intro={t0:performance.now(),total:INTRO_MS};fadeStep();return INTRO_MS}
 function setFour(on,fromCue,instant){
   const st=$('#stage');if(st.classList.contains('four')===on)return;
   animLayout(()=>st.classList.toggle('four',on),instant);
@@ -1272,9 +1266,9 @@ function endPause(){
 }
 $('#pause').addEventListener('click',()=>setPause(!paused));
 
-// ===== Ending of a recording: radio interference builds, then each window collapses to a line and winks out =====
+// ===== Ending of a recording: the whole screen fades to black, with optional radio static =====
 let outroOn=true,outroSnd=true;try{outroOn=localStorage.getItem('mbOutro')!=='0';outroSnd=localStorage.getItem('mbOutroSnd')!=='0'}catch(e){}
-let outro=null;
+let outro=null,intro=null;
 const noiseCv=document.createElement('canvas');noiseCv.width=160;noiseCv.height=90;
 const noiseCx=noiseCv.getContext('2d'),noiseImg=noiseCx.createImageData(160,90);let noiseAt=0;
 function drawFuzz(c,x,y,w,h,amt,full){
@@ -1289,22 +1283,15 @@ function drawFuzz(c,x,y,w,h,amt,full){
   for(let k=0;k<3;k++)if(Math.random()<.6)c.fillRect(x,y+Math.random()*h,w,h*(.01+Math.random()*.05));   // tearing bands
   c.restore();
 }
-function drawOutroFx(c,R){
-  if(!outro)return;
-  for(const id in outro.st){
-    const st=outro.st[id],r=R[id];if(!r||st.sx<=0)continue;
-    if(r.w>=24&&r.h>=24){
-      if(st.amt>0)drawFuzz(c,r.x,r.y,r.w,r.h,st.amt);
-      if(st.flick){c.fillStyle='rgba(255,255,255,.18)';c.fillRect(r.x,r.y,r.w,r.h)}
-    }else if(r.w>=1){   // collapsed: a bright line that shrinks to a dot
-      const lw=Math.max(r.w,3),cy=r.y+r.h/2;
-      c.save();c.shadowColor='#9dffc8';c.shadowBlur=16;c.fillStyle='#eafff2';c.fillRect(r.x+(r.w-lw)/2,cy-1.5,lw,3);c.restore();
-    }
-  }
-  // the whole screen fuzzes out: snow over everything that ramps up through the outro and stays solid until the recording closes
-  const W=c.canvas.width,H=c.canvas.height,gp=Math.min(1,(performance.now()-outro.t0)/outro.total);
-  drawFuzz(c,0,0,W,H,.15+.85*gp*gp,true);
-  if(Math.random()<gp*.25){c.fillStyle='rgba(255,255,255,.12)';c.fillRect(0,0,W,H)}
+const fadeAt=(f,lead,tail)=>{const t=Math.max(0,Math.min(1,(performance.now()-f.t0-lead)/(f.total-lead-tail)));return t*t*(3-2*t)};
+function drawFade(c){   // laid over the finished picture, on screen and in the video alike
+  if(!outro&&!intro)return;
+  const W=c.canvas.width,H=c.canvas.height;let a;
+  if(outro){
+    const t=Math.min(1,(performance.now()-outro.t0)/outro.total);a=fadeAt(outro,200,0);
+    if(outroSnd&&a<1)drawFuzz(c,0,0,W,H,.06+.4*t,true);
+  }else a=1-fadeAt(intro,150,50);
+  if(a>0){c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.fillStyle='#000';c.fillRect(0,0,W,H);c.restore()}
 }
 let staticBuf=null;
 function playStatic(ms){
@@ -1318,45 +1305,24 @@ function playStatic(ms){
   sn.start(t);sn.stop(t+d+.25);
 }
 function startOutro(){
-  clearAnim();
-  const items={};let k=0;
-  for(const id of ['b4','b5','b2','b1','b3']){if(!boxRect(id))continue;items[id]={s:450+k*200,dur:380};k++}
-  const total=450+Math.max(0,k-1)*200+380;
-  outro={t0:performance.now(),items,total,st:{}};
+  clearAnim();intro=null;
+  const total=3000;outro={t0:performance.now(),total};
   if(outroSnd)playStatic(total);
-  outroStep();return total;
+  fadeStep();return total;
 }
-function outroStep(){
-  const o=outro;if(!o)return;
-  const el=performance.now()-o.t0;
-  for(const id in o.items){
-    const it=o.items[id],u=(el-it.s)/it.dur,node=$('#'+id);
-    let sx=1,sy=1,amt=Math.min(1,el/500)*.9,jit=0,flick=false;
-    if(u<=0){jit=(Math.random()-.5)*amt*12;flick=Math.random()<amt*.15}
-    else{const v=Math.min(1,u/.62),hh=Math.max(0,(u-.62)/.38);sy=Math.max(.004,1-v*v);sx=u>=1?0:Math.max(0,1-hh*hh)}
-    o.st[id]={sx,sy,amt,jit,flick};
-    node.style.transformOrigin='50% 50%';
-    node.style.transform='translateX('+jit+'px) scale('+Math.max(sx,.001)+','+Math.max(sy,.001)+')';
-    node.style.visibility=sx<=0?'hidden':'';
-  }
-  // the same interference drawn over the live screen
-  const fz=$('#fuzz'),st=$('#stage'),d=window.devicePixelRatio||1,sr=st.getBoundingClientRect();
-  fz.style.display='block';
-  if(fz.width!==Math.round(sr.width*d)||fz.height!==Math.round(sr.height*d)){fz.width=Math.round(sr.width*d);fz.height=Math.round(sr.height*d)}
-  const fc=fz.getContext('2d'),R={};fc.clearRect(0,0,fz.width,fz.height);
-  for(const id in o.items){const r=$('#'+id).getBoundingClientRect();R[id]={x:(r.left-sr.left)*d,y:(r.top-sr.top)*d,w:r.width*d,h:r.height*d}}
-  drawOutroFx(fc,R);
+function fadeStep(){   // the same fade drawn over the live screen
+  if(!outro&&!intro)return;
+  if(intro&&performance.now()-intro.t0>=intro.total){clearFade();return}
+  const fz=$('#fuzz'),sr=$('#stage').getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(sr.width*d),h=Math.round(sr.height*d);
+  fz.style.display='block';if(fz.width!==w||fz.height!==h){fz.width=w;fz.height=h}
+  const fc=fz.getContext('2d');fc.clearRect(0,0,w,h);drawFade(fc);
 }
-function clearOutro(){
-  if(!outro)return;
-  for(const id of LBOX){const e=$('#'+id);e.style.transform='';e.style.transformOrigin='';e.style.visibility=''}
-  const fz=$('#fuzz');fz.getContext('2d').clearRect(0,0,fz.width,fz.height);fz.style.display='none';
-  outro=null;
-}
+function clearFade(){const fz=$('#fuzz');fz.getContext('2d').clearRect(0,0,fz.width,fz.height);fz.style.display='none';outro=intro=null}
+function clearOutro(){if(outro)clearFade()}
 function finishRec(){
   if(!rec||rec.ending)return;
   rec.ending=true;
-  if(outroOn){const t=startOutro();setTimeout(()=>rec.mr.stop(),t+700)}   // let the screen go dark before the file closes
+  if(outroOn){const t=startOutro();setTimeout(()=>rec.mr.stop(),t+500)}   // hold on black before the file closes
   else setTimeout(()=>rec.mr.stop(),1500);
 }
 $('#play').addEventListener('click',()=>playing?stop():start());
@@ -1415,10 +1381,7 @@ function rects(four,five,no1,no2){
 function composite(c){
   const F=stFlags(),four=F.four,five=F.five,a=layAnim;
   let R;
-  if(a&&a.intro&&exMode!=='screen'){   // opening sequence: each box grows from its own centre
-    R=rects(four,five,F.no1,F.no2);
-    for(const id of LBOX){const r=R[id];if(!r)continue;const e=a.ee[id]===undefined?0:a.ee[id];R[id]={x:r.x+r.w/2*(1-e),y:r.y+r.h/2*(1-e),w:r.w*e,h:r.h*e}}
-  }else if(a&&exMode!=='screen'){   // fixed 16:9 frame: blend the old layout into the new one
+  if(a&&exMode!=='screen'){   // fixed 16:9 frame: blend the old layout into the new one
     const ro=rects(a.of.four,a.of.five,a.of.no1,a.of.no2),rn=rects(four,five,F.no1,F.no2);R={};
     for(const id of LBOX){
       const o=ro[id],n=rn[id];if(!o&&!n)continue;
@@ -1426,9 +1389,6 @@ function composite(c){
       R[id]={x:f.x+(t.x-f.x)*a.e,y:f.y+(t.y-f.y)*a.e,w:f.w+(t.w-f.w)*a.e,h:f.h+(t.h-f.h)*a.e};
     }
   }else R=rects(four,five,F.no1,F.no2);
-  if(outro&&exMode!=='screen'){   // fixed 16:9 frame: squash each box about its centre (screen mode already reads the squashed DOM)
-    for(const id in outro.st){const r=R[id],q=outro.st[id];if(!r)continue;const w=r.w*q.sx,h=r.h*q.sy;R[id]={x:r.x+(r.w-w)/2+q.jit,y:r.y+(r.h-h)/2,w,h}}
-  }
   c.fillStyle=T.bg;c.fillRect(0,0,W,H);
   if(R.b3.w>=24&&R.b3.h>=24){drawScope(c,R.b3.x,R.b3.y,R.b3.w,R.b3.h);   // under the other boxes, as on screen
   c.lineWidth=2;c.strokeStyle=T.line;c.strokeRect(R.b3.x+1,R.b3.y+1,R.b3.w-2,R.b3.h-2)}
@@ -1470,7 +1430,7 @@ function composite(c){
     c.strokeStyle=id==='b1'?'rgba('+T.sc+','+(0.25+0.75*lvl)+')':T.line;
     c.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
   }
-  if(outro)drawOutroFx(c,R);
+  drawFade(c);   // last, so it covers every window
 }
 
 $('#exm').addEventListener('click',e=>{
@@ -3179,6 +3139,10 @@ function planetStep(dt,src){
       if(pl.t>P.zoom+2.2){pl.mode='map';pl.lon=P.lon-20;pl.lat=12}
       return;
     }
+    if(pl.mode==='seq'||pl.mode==='in'||pl.mode==='out'){   // the voice ended before the dive did
+      if(rec)return;   // hold this view while the recording fades out
+      if(pl.mode!=='out')radar.frozen=false;   // the battle never started, so there is no end state to show
+    }
     if(pl.mode!=='orbit')pl.mode='map';
     const show=edOn()?edTab==='planet':(P.on&&(!radar.frozen||pl.arm))||(pl.mode==='orbit'&&radar.frozen);
     if(!radar.frozen&&pl.mode==='orbit')pl.mode='map';
@@ -3310,7 +3274,7 @@ function planetTick(){   // the console button says what it will do next
 
 function tick(){
   animStep();planetTick();
-  outroStep();tkStep();terStep();
+  fadeStep();tkStep();terStep();
   level();followSpeaker();
   drawScope(ctx,0,0,cv.width,cv.height);
   if(radar.on){radarUpdate();drawRadar(rctx,0,0,rcv.width,rcv.height,radarEditable())}
@@ -3347,7 +3311,7 @@ function sBusy(){if(rec){sMsg('Not while a recording is running.');return true}r
 function sStop(){   // cancel running demos and put things back
   smp.timers.forEach(clearTimeout);smp.timers=[];
   const u=smp.undo;smp.undo=[];u.forEach(f=>{try{f()}catch(e){}});
-  if(outro)clearOutro();
+  if(outro||intro)clearFade();
 }
 
 // --- wireframe planet: borrow the planet settings for a demo world, then put the user's own back ---
@@ -3624,10 +3588,10 @@ document.querySelector('#helpSamples').addEventListener('click',e=>{
 const hkL=c=>e=>e.key.toLowerCase()===c;
 const hkClick=id=>()=>{const b=$(id);if(b&&!b.disabled)b.click()};
 const hkRadar=id=>()=>{if(radar.on)hkClick(id)()};
-function setIntro(on){introOn=on;$('#intro').setAttribute('aria-pressed',on);$('#intro').textContent='Boxes open at start of recording: '+(on?'on':'off');try{localStorage.setItem('mbIntro',on?'1':'0')}catch(e){}}
+function setIntro(on){introOn=on;$('#intro').setAttribute('aria-pressed',on);$('#intro').textContent='Fade in at the start: '+(on?'on':'off');try{localStorage.setItem('mbIntro',on?'1':'0')}catch(e){}}
 $('#intro').addEventListener('click',()=>setIntro(!introOn));setIntro(introOn);
-function setOutro(on){outroOn=on;$('#outro').setAttribute('aria-pressed',on);$('#outro').textContent='Boxes wink out at end of recording: '+(on?'on':'off');try{localStorage.setItem('mbOutro',on?'1':'0')}catch(e){}}
-function setOutroSnd(on){outroSnd=on;$('#outrosnd').setAttribute('aria-pressed',on);$('#outrosnd').textContent='Static sound at the end: '+(on?'on':'off');try{localStorage.setItem('mbOutroSnd',on?'1':'0')}catch(e){}}
+function setOutro(on){outroOn=on;$('#outro').setAttribute('aria-pressed',on);$('#outro').textContent='Fade out at the end: '+(on?'on':'off');try{localStorage.setItem('mbOutro',on?'1':'0')}catch(e){}}
+function setOutroSnd(on){outroSnd=on;$('#outrosnd').setAttribute('aria-pressed',on);$('#outrosnd').textContent='Radio static in the fade out: '+(on?'on':'off');try{localStorage.setItem('mbOutroSnd',on?'1':'0')}catch(e){}}
 $('#outro').addEventListener('click',()=>setOutro(!outroOn));$('#outrosnd').addEventListener('click',()=>setOutroSnd(!outroSnd));setOutro(outroOn);setOutroSnd(outroSnd);
 const HOTKEYS=[
   {g:'Playback',l:'Space',d:'Play / stop the voice',t:e=>e.key===' ',r:hkClick('#play')},
@@ -3648,8 +3612,8 @@ const HOTKEYS=[
   {g:'Speakers and cues',l:'S',d:'Swap speaker',t:hkL('s'),r:()=>setSpk(spk?0:1)},
   {g:'Speakers and cues',l:'A',d:'Auto speaker switching on / off',t:hkL('a'),r:hkClick('#autb')},
   {g:'Speakers and cues',l:'C',d:'Record cues on / off',t:hkL('c'),r:hkClick('#cuer')},
-  {g:'Look',l:'O',d:'Boxes open at the start of a recording on / off',t:hkL('o'),r:hkClick('#intro')},
-  {g:'Look',l:'Q',d:'Boxes wink out at the end of a recording on / off',t:hkL('q'),r:hkClick('#outro')},
+  {g:'Look',l:'O',d:'Fade in at the start of a recording on / off',t:hkL('o'),r:hkClick('#intro')},
+  {g:'Look',l:'Q',d:'Fade out at the end of a recording on / off',t:hkL('q'),r:hkClick('#outro')},
   {g:'Look',l:'T',d:'CRT lines on / off',t:hkL('t'),r:hkClick('#crtb')},
   {g:'Look',l:'B',d:'CRT bevel on / off',t:hkL('b'),r:hkClick('#bevb')},
   {g:'Radar (radar box open)',l:'M',d:'Terrain (topographic map) on / off',t:hkL('m'),r:hkRadar('#rtr')},
