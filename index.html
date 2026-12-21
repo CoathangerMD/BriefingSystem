@@ -194,6 +194,32 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
 .ngrid img{width:50px;height:38px;object-fit:contain}.ngrid button[aria-pressed=true]{border-color:var(--trace);background:var(--btn)}
 .nfields{display:flex;flex-direction:column;gap:8px}.nfields[hidden]{display:none}
 #edshp{display:flex;flex-direction:column;gap:8px}
+#top #pause:disabled{display:none}
+#top #helpb,#top #fs{min-width:34px;padding:6px 8px;font-weight:700}
+.hint{margin:0 0 2px;font-size:13px;color:var(--dim)}
+.bhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#bmsg{color:var(--trace);font-size:13px}
+.steps{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:6px}
+.steps li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.steps li>i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--dim);display:grid;place-items:center;font:700 13px/1 sans-serif;font-style:normal;color:var(--dim);counter-increment:st}
+.steps{counter-reset:st}.steps li>i::before{content:counter(st)}
+.steps li.done>i{background:var(--trace);border-color:var(--trace);color:var(--bg)}.steps li.done>i::before{content:'\2713'}
+.steps li>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.steps b{font-size:14px}.steps em{font-style:normal;font-weight:400;color:var(--dim)}
+.steps small{color:var(--dim);font-size:12.5px;min-height:1em}
+.steps .sa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.steps .sa input.nm{width:150px;flex:1 1 130px}
+#tlw{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:6px}
+#tl{display:block;width:100%;height:96px;border:1px solid var(--line);border-radius:3px;background:var(--bar,#0a0f0d);touch-action:none;cursor:pointer}
+.tlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:36px}
+#tlinfo{font-size:13px;color:var(--ink)}
+#tla{max-width:220px}
+@media (max-width:820px),(pointer:coarse){
+  #tabs{flex-wrap:wrap!important;overflow:visible!important}
+  #tabs .tab{padding:6px 9px;font-size:13px}
+  #top .lg{display:none}
+  .hint{font-size:12.5px}
+  #tl{height:110px}
+}
 </style>
 </head>
 <body>
@@ -206,42 +232,72 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
     <span class="seg"><button id="rundo" disabled aria-label="Undo" title="Undo (Z or Ctrl+Z)">&#8630;</button><button id="rredo" disabled aria-label="Redo" title="Redo (Shift+Z or Ctrl+Y)">&#8631;</button></span>
   </div>
   <div id="top">
-    <label class="b">Voice file<input type="file" accept="audio/*" id="aud"></label>
-    <button id="play" disabled>Play</button>
-    <button id="pause" aria-pressed="false" disabled>Pause</button>
-    <button id="rec" disabled>Export video</button>
+    <label class="b" title="Choose the voice recording (MP3, WAV or OGG)">Voice file<input type="file" accept="audio/*" id="aud"></label>
+    <button id="play" disabled title="Play or stop the voice (Space)">Play</button>
+    <button id="pause" aria-pressed="false" disabled title="Pause everything, make changes, then resume (P)">Pause</button>
+    <button id="rec" disabled title="Record the whole console and the voice into a video file (E)">Export video</button>
     <button id="resave" hidden>Save video</button>
-    <button id="exm">Export frame: match screen</button>
-    <span class="vr"></span>
-    <button id="four" aria-pressed="false">Show fourth box</button>
-    <button id="five" aria-pressed="false">Show radar box (5th)</button>
     <button id="plgo" hidden title="Dive from orbit to the battle, or pull back to orbit (J)">Planet zoom</button>
-    <button id="hide1" aria-pressed="false">Hide portrait (1)</button>
-    <button id="hide2" aria-pressed="false">Hide logo (2)</button>
     <span class="sp"></span>
-    <small>Press ? for help and all keyboard shortcuts</small>
-    <button id="fs">Fullscreen</button>
+    <button id="bsave2" title="Save everything in this briefing to one file you can open again later">Save<span class="lg"> briefing</span></button>
+    <button id="helpb" aria-label="Help and keyboard shortcuts" title="Help and keyboard shortcuts (?)">?</button>
+    <button id="fs" aria-label="Fullscreen" title="Fullscreen (F)">&#x26F6;</button>
   </div>
   <div id="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="images">Images</button>
+    <button class="tab" role="tab" data-tab="start">Start</button>
+    <button class="tab" role="tab" data-tab="images">Boxes</button>
     <button class="tab" role="tab" data-tab="portrait">Portrait</button>
     <button class="tab" role="tab" data-tab="logo">Logo &amp; spin</button>
     <button class="tab" role="tab" data-tab="ticker">Ticker</button>
     <button class="tab" role="tab" data-tab="look">Look</button>
     <button class="tab" role="tab" data-tab="radar" id="tabradar">Map editor</button>
-    <button class="tab" role="tab" data-tab="conv">Conversation</button>
+    <button class="tab" role="tab" data-tab="conv">Speakers &amp; cues</button>
     <button class="tab" role="tab" data-tab="help">Help</button>
   </div>
   <div id="panels">
+    <div class="panel" data-panel="start" hidden>
+      <div class="bhead">
+        <label class="grp">Briefing name <input class="nm" id="bname" maxlength="60" placeholder="Operation name" style="width:190px"></label>
+        <button id="bsave">Save briefing</button>
+        <label class="b">Open briefing<input type="file" id="bopen" accept=".json,application/json"></label>
+        <button id="bnew">New briefing</button><button id="bundo" hidden>Undo New briefing</button>
+        <span id="bmsg" role="status"></span>
+      </div>
+      <ol class="steps">
+        <li data-st="voice"><i></i><div><b>Voice recording</b><small></small><div class="sa"><label class="b">Load voice file<input type="file" accept="audio/*" data-voice></label></div></div></li>
+        <li data-st="spk"><i></i><div><b>Speakers</b><small></small><div class="sa">
+          <label class="b">Portrait A<input type="file" accept="image/*" data-slot="b1"></label><input class="nm" id="snm" placeholder="Speaker A name" aria-label="Speaker A name">
+          <label class="b">Portrait B<input type="file" accept="image/*" class="pbin"></label><input class="nm" id="snmb" placeholder="Speaker B name (optional)" aria-label="Speaker B name"></div></div></li>
+        <li data-st="logo"><i></i><div><b>Logo or mission pictures</b><small></small><div class="sa"><label class="b">Load pictures<input type="file" accept="image/*" multiple data-slot="b2"></label></div></div></li>
+        <li data-st="map"><i></i><div><b>Battle map <em>(optional)</em></b><small></small><div class="sa"><button data-do="map">Show the radar box</button><button data-go="radar">Open map editor</button></div></div></li>
+        <li data-st="planet"><i></i><div><b>Planet opening <em>(optional)</em></b><small></small><div class="sa"><button data-do="planet">Set up the planet</button></div></div></li>
+        <li data-st="cues"><i></i><div><b>Timing <em>(optional)</em></b><small></small><div class="sa"><button data-go="conv">Open the cue timeline</button></div></div></li>
+        <li data-st="out"><i></i><div><b>Preview and export</b><small></small><div class="sa"><button data-do="play">Play</button><button data-do="rec">Export video</button><button data-do="save">Save briefing</button></div></div></li>
+      </ol>
+    </div>
     <div class="panel" data-panel="images" hidden>
-      <div class="row"><b class="rl">Load</b>
+      <p class="hint">Load pictures into each box and choose which boxes are on screen. You can also drop files straight onto a box.</p>
+      <div class="row"><b class="rl">Portrait (1)</b>
         <label class="b">Portrait A<input type="file" accept="image/*" data-slot="b1"></label>
         <label class="b">Portrait B<input type="file" accept="image/*" id="pb"></label>
+        <button id="hide1" aria-pressed="false">Hide portrait (1)</button>
+      </div>
+      <div class="row"><b class="rl">Logo (2)</b>
         <label class="b">Logo / images<input type="file" accept="image/*" multiple data-slot="b2"></label>
-        <label class="b">Extra window (images / video)<input type="file" accept="image/*,video/*" multiple data-slot="b4"></label>
+        <button id="hide2" aria-pressed="false">Hide logo (2)</button>
+      </div>
+      <div class="row"><b class="rl">Extra window (4)</b>
+        <label class="b">Images / video<input type="file" accept="image/*,video/*" multiple data-slot="b4"></label>
+        <button id="four" aria-pressed="false">Show fourth box</button>
+      </div>
+      <div class="row"><b class="rl">Radar (5)</b>
+        <button id="five" aria-pressed="false">Show radar box (5th)</button>
+        <button id="rsw2" aria-pressed="true">Radar sweep: on</button>
+        <button data-go="radar">Open map editor</button>
       </div>
     </div>
     <div class="panel" data-panel="portrait" hidden>
+      <p class="hint">Frame the speaker portrait, its backdrop and the size of the name.</p>
       <div class="row"><b class="rl">Background</b>
         <label class="grp">Backdrop color <input type="color" id="pbg" value="#101a16"></label>
         <label class="b">Backdrop image<input type="file" accept="image/*" id="pbgimg"></label>
@@ -261,6 +317,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
       </div>
     </div>
     <div class="panel" data-panel="logo" hidden>
+      <p class="hint">Shape box 2 and make the logo or the extra window spin like a coin.</p>
       <div class="row"><b class="rl">Spin</b>
         <button id="spin2" aria-pressed="false">Spin box 2</button>
         <button id="spin4" aria-pressed="false">Spin box 4</button>
@@ -278,6 +335,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
       </div>
     </div>
     <div class="panel" data-panel="ticker" hidden>
+      <p class="hint">A scrolling news bar across box 4. Show box 4 in the Boxes tab first.</p>
       <div class="row"><b class="rl">Ticker</b>
         <button id="tkon" aria-pressed="false">Ticker: off</button>
         <label class="grp">Position <select id="tkpos"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
@@ -299,6 +357,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
       </div>
     </div>
     <div class="panel" data-panel="look" hidden>
+      <p class="hint">Screen effects, colors, and how a recording opens and ends.</p>
       <div class="row"><b class="rl">CRT</b>
         <button id="crtb" aria-pressed="true">CRT lines: on</button>
         <label id="crtctl" class="grp">Strength <input type="range" id="crt" min="0.1" max="0.7" step="0.01" value="0.35"></label>
@@ -311,6 +370,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
         <button id="thr">Reset colors</button>
       </div>
       <div class="row"><b class="rl">Export</b>
+        <button id="exm">Export frame: match screen</button>
         <button id="intro" aria-pressed="true">Fade in at the start: on</button>
         <button id="outro" aria-pressed="true">Fade out at the end: on</button>
         <button id="outrosnd" aria-pressed="true">Radio static in the fade out: on</button>
@@ -359,7 +419,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
         </section>
         <section class="edp" data-edp="view" hidden>
           <details class="edg" open><summary>Unit symbols</summary><div><label class="grp"><span>Style</span><select id="nsty"><option value="std">Standard NATO colors</option><option value="glow">Radar glow</option></select></label><label class="grp"><span>Symbol size</span><input type="range" id="nsz" min="0.6" max="2.2" step="0.1" value="1"></label></div></details>
-          <details class="edg" open><summary>Grid</summary><div><label class="grp"><span>Grid size</span><input type="range" id="rgs" min="8" max="60" step="1" value="28"></label><label class="grp"><span>Grid color</span><input type="color" id="rgc" value="#5dffa0"></label><div class="tg"><button id="rsw" aria-pressed="true">Sweep: on</button><button id="rsn" aria-pressed="true">Snap to grid: on</button></div></div></details>
+          <details class="edg" open><summary>Grid</summary><div><label class="grp"><span>Grid size</span><input type="range" id="rgs" min="8" max="60" step="1" value="28"></label><label class="grp"><span>Grid color</span><input type="color" id="rgc" value="#5dffa0"></label><div class="tg"><button id="rsw" aria-pressed="true">Radar sweep: on</button><button id="rsn" aria-pressed="true">Snap to grid: on</button></div></div></details>
           <details class="edg" open id="edcam"><summary>3D camera</summary><div><label class="grp"><span>Tilt</span><input type="range" id="trtilt" min="0" max="75" step="1" value="55"></label><label class="grp"><span>Rotate</span><input type="range" id="trrot" min="0" max="359" step="1" value="0"></label><label class="grp" id="trauto"><span>Auto-rotate</span><input type="range" id="trspin" min="-30" max="30" step="1" value="0"></label><label class="grp"><span>Follow</span><select id="trfol"></select></label><label class="grp"><span>Follow zoom</span><input type="range" id="trfz" min="1" max="5" step="0.1" value="1.5"></label></div></details>
           <details class="edg"><summary>3D terrain</summary><div><label class="grp"><span>Style</span><select id="tstyle"><option value="solid">Shaded</option><option value="contour">Contour bands</option><option value="wire">Wireframe</option></select></label><label class="grp"><span>Source</span><select id="trsrc"><option value="pieces">Placed terrain (from the map)</option><option value="proc">Procedural</option><option value="img">Heightmap image</option></select></label><label class="b">Load heightmap image<input type="file" id="trfile" accept="image/*"></label><label class="grp ck"><input type="checkbox" id="trinv"><span>Invert heightmap</span></label><label class="grp"><span>Relief</span><input type="range" id="trrl" min="0" max="200" step="1" value="100"></label><label class="grp"><span>Sea level</span><input type="range" id="trsea" min="0" max="60" step="1" value="0"></label><label class="grp"><span>Roughness (procedural)</span><input type="range" id="trrg" min="0.3" max="0.8" step="0.01" value="0.55"></label><label class="grp"><span>Seed (procedural)</span><input type="number" id="trseed" min="1" max="9999" step="1" value="7"><i></i></label><div class="tg"><button id="trrnd">Randomize seed</button></div></div></details>
           <div hidden><button id="ton" aria-pressed="false">3D view: off</button><button id="tv3" aria-pressed="true">Edit in 3D view: on</button></div>
@@ -417,14 +477,12 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
       <div class="subtabs"><button id="hsGuide" aria-selected="true">Guide</button><button id="hsSamples" aria-selected="false">Samples</button></div>
       <div id="helpGuide">
         <details open><summary>Quick start</summary>
-          <ul>
-            <li>Open the <b>Images</b> tab and load a <b>Portrait A</b> (and <b>Portrait B</b> for a second speaker), some <b>Logo / images</b>, and optionally an <b>Extra window</b> picture. You can also drag image files straight onto a box.</li>
-            <li>Press <b>Voice file</b> and choose your recording, then press <b>Play</b> (<kbd>Space</kbd>). The oscilloscope draws the live waveform and the portrait glows when the voice is loud.</li>
-            <li>Click a box that holds several images to step to the next one.</li>
-            <li>Not sure what a part does? Open <b>Help › Samples</b> to load sample pictures, a sample voice and a ready-made radar scene, and try each part with one click.</li>
-            <li>Press <b>Export video</b> to record the whole console plus the voice into one video file.</li>
-            <li>Press <kbd>H</kbd> (or the <b>☰</b> button on a phone) to hide the controls while presenting.</li>
-          </ul>
+          <ol>
+            <li>Open the <b>Start</b> tab and work down the list: voice, speakers, pictures, then the optional map, planet and timing.</li>
+            <li>Press <b>Play</b> (<kbd>Space</kbd>) to preview, then <b>Export video</b> to record it.</li>
+            <li>Press <b>Save briefing</b> to keep everything in one file. <b>Open briefing</b> on the Start tab brings it back, on any device.</li>
+          </ol>
+          <p>Your last briefing also reopens by itself in this browser. Hover over a button for a short description, or open a section below for the details. <b>Help › Samples</b> shows every part working.</p>
         </details>
         <details><summary>The five boxes</summary>
           <ul>
@@ -434,7 +492,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <li><b>Box 4 – Extra window.</b> Optional picture window above the scope (<b>Show fourth box</b>).</li>
             <li><b>Box 5 – Radar.</b> A digital grid with contacts that move on programmed courses (<b>Show radar box (5th)</b>).</li>
           </ul>
-          <p>Boxes 1, 2, 4 and 5 can each be shown or hidden with the buttons in the top row. They grow into view and shrink away with a short animation, and the video records it. The remaining boxes resize to fill the space.</p>
+          <p>Boxes 1, 2, 4 and 5 can each be shown or hidden in the <b>Boxes</b> tab. They grow into view and shrink away with a short animation, and the video records it. The remaining boxes resize to fill the space.</p>
         </details>
         <details><summary>3D view of the radar terrain</summary>
           <ul>
@@ -449,7 +507,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
         </details>
         <details><summary>News ticker and video in box 4</summary>
           <ul>
-            <li>Show the fourth box, then load images, GIFs or video (mp4/webm) into it from the <b>Ticker</b> tab or the Images tab. Click the box to step through them.</li>
+            <li>Show the fourth box, then load images, GIFs or video (mp4/webm) into it from the <b>Ticker</b> tab or the Boxes tab. Click the box to step through them.</li>
             <li>Turn the ticker on in the <b>Ticker</b> tab or press <kbd>Y</kbd>. Type one headline per line; they scroll in a loop along the top or bottom of box 4.</li>
             <li>The ticker appears in the exported video, freezes on Pause, and on/off is recorded by Record cues.</li>
             <li>Video in box 4 is silent and does not use the coin spin.</li>
@@ -464,7 +522,23 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <li><b>Export frame</b> chooses the video shape: <i>match screen</i> uses your window's proportions, <i>16:9</i> uses a fixed widescreen frame.</li>
           </ul>
         </details>
-        <details><summary>Conversation tab: two speakers, auto-switch and cues</summary>
+        <details><summary>Saving and opening a briefing</summary>
+          <ul>
+            <li><b>Save briefing</b> (top row or Start tab) saves one file with everything: the voice, portraits, pictures, video in box 4, names, ticker, cues, the map, the planet and your look settings. Give the briefing a name on the Start tab; it names the file and the exported video.</li>
+            <li><b>Open briefing</b> on the Start tab loads a saved file, replacing what is on screen.</li>
+            <li><b>New briefing</b> clears the voice, pictures, names, cues and map markers, and keeps your colors, terrain and other settings. <b>Undo New briefing</b> brings it all back.</li>
+            <li>This browser also keeps your last briefing and reopens it by itself. That copy stays on this device only, so save a file to move a briefing elsewhere.</li>
+          </ul>
+        </details>
+        <details><summary>Cue timeline</summary>
+          <ul>
+            <li>The <b>Speakers &amp; cues</b> tab shows the voice as a waveform with every cue on it. The top strip shows who is speaking, the markers below show box changes.</li>
+            <li>Drag a marker to change its time, or tap it and type the exact second. <b>Delete cue</b> removes it and <b>Undo</b> takes back the last change.</li>
+            <li>To add a cue without recording, choose it in <b>Add</b>, type the second, and press <b>Add cue</b>. While the voice plays, the time box follows the playhead.</li>
+            <li><b>Record cues</b> still works for setting things live; it replaces the timeline.</li>
+          </ul>
+        </details>
+        <details><summary>Speakers &amp; cues tab: two speakers, auto-switch and cues</summary>
           <ul>
             <li>Give each speaker a name; the name shows on the portrait.</li>
             <li>Switch speakers with <kbd>1</kbd>, <kbd>2</kbd>, <kbd>S</kbd>, the <b>Speaker</b> button, an <b>Auto switch</b> timer (every N seconds), or by recording cues.</li>
@@ -491,7 +565,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
           <ul>
             <li><b>CRT lines</b> adds scanlines (adjust <b>Strength</b>); <b>CRT bevel</b> adds the monitor frame to boxes 1, 2, 4 and 5.</li>
             <li><b>Theme</b>: <b>Hue</b>, <b>Scope</b> color and <b>Background</b> color. <b>Reset colors</b> returns to default.</li>
-            <li><b>Presets</b>: four built in (Green, Amber terminal, Blue radar, Red alert). Type a name and press <b>Save preset</b> to keep your own; they are stored in this browser. Your last colors are remembered.</li>
+            <li><b>Presets</b>: five built in (Green, Amber terminal, Blue radar, Red alert, Greyscale). A preset also colors the radar grid, the sweep and the planet lines. Type a name and press <b>Save preset</b> to keep your own; they are stored in this browser. Your last colors are remembered.</li>
           </ul>
         </details>
         <details><summary>Radar: grid and controls</summary>
@@ -502,7 +576,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <li><b>Urban terrain</b> is optional. Choose <b>Urban area</b> or <b>Road</b> as the <b>Piece</b> and click the radar. An urban area is a district of streets and buildings: set its <b>Size</b>, <b>Density</b> (how built-up) and <b>Angle</b> (to turn the street grid), and give it a name like a town. A road is a straight route with an <b>Angle</b> and <b>Length</b>; chain several to make a route. They don't change the ground height, have their own <b>Urban color</b>, and the <b>Urban areas</b> switch (or <kbd>U</kbd>) hides them all without deleting them.</li>
             <li><b>Fortifications</b> are also optional pieces: <b>Fort</b> (a walled compound with corner bastions, a gate and a keep), <b>Bunker</b> (a hardened block with a firing slit and a dashed field of fire), <b>Trench line</b>, <b>Barbed wire</b>, <b>Tank traps</b> (a row of dragon's teeth) and <b>Minefield</b> (a dashed area scattered with crosses). Turn a piece with <b>Angle</b> (the gate and the bunker's slit face the way it points), stretch lines with <b>Length</b>, and name any of them. Like roads they don't change the ground height. They have their own <b>Fortification color</b>, and the <b>Fortifications</b> switch (or <kbd>K</kbd>) hides them all without deleting them.</li>
             <li>The Terrain tool also has <b>Starting layout</b> and <b>Scatter new terrain</b> (<kbd>N</kbd>), which drop a ready-made landscape you can then edit piece by piece, <b>Clear terrain</b>, <b>Contour lines</b>, <b>Roughness</b> (how irregular the pieces' edges are), its own <b>Terrain color</b>, and switches for relief shading, elevation labels and spot heights. <kbd>M</kbd> turns terrain on or off. It is part of the recording.</li>
-            <li><b>Grid color</b> is separate from the main theme. <b>Grid size</b> sets how many columns (more columns = smaller squares). <b>Sweep</b> shows the rotating sweep line. <b>Snap to grid</b> drops markers into the center of a square.</li>
+            <li><b>Grid color</b> is separate from the main theme. <b>Grid size</b> sets how many columns (more columns = smaller squares). <b>Radar sweep</b> (Map editor › View, or the Boxes tab, or <kbd>W</kbd>) shows the rotating sweep line. <b>Snap to grid</b> drops markers into the center of a square.</li>
             <li>Each square has a reference like <b>F7</b>, shown under every marker's label.</li>
             <li>Every contact has its own <b>Rotation</b> slider (0 to 359 degrees) in its Selected panel. While <b>Auto</b> is ticked it faces the way it moves; move the slider or untick Auto to point it any direction you like. Shapes without a front (squares, stars and so on) turn too, in both views.</li>
             <li>Contact shapes include <b>Fighter aircraft</b>, two <b>Cargo planes</b> (jet and turboprop), <b>Gun turret</b> and <b>Missile turret</b>, <b>Dropship</b>, <b>Mech</b> and <b>Tank</b>. Aircraft and tanks turn to face the direction they are moving.</li>
@@ -513,7 +587,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <li>Your radar setup (contacts, markers and settings) is saved in this browser.</li>
           </ul>
         </details>
-        <details open><summary>NATO unit symbols</summary>
+        <details><summary>NATO unit symbols</summary>
           <ul>
             <li>In <b>Place</b>, tap the symbol button to choose a unit type, then tap the map. The frame follows the faction: <b>blue rectangle</b> friendly, <b>red diamond</b> hostile, <b>green square</b> neutral, <b>yellow clover</b> unknown. Aircraft in flight use open-bottomed frames.</li>
             <li><b>Unit size</b> puts the size marks above the frame, from a team to a corps. <b>Headquarters</b> adds the staff. <b>Suspected or planned</b> makes the frame dashed.</li>
@@ -544,7 +618,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
           <ul>
             <li>Open the Map editor’s <b>Planet</b> tool and turn on <b>Start with the planet</b>. Your briefing then opens on a turning wireframe world, dives to the battle site and lands on your map. The contacts wait until it lands.</li>
             <li>Tap the planet to set the battle site, or drag to turn it. Give the world and the site names, and pick a <b>World type</b>. Each <b>World seed</b> makes a different world; note the number to get the same one back.</li>
-            <li><b>Time in orbit</b> is how long you can talk over the planet before the dive. <b>Zoom takes</b> sets how long the dive lasts. <b>Test the zoom</b> shows just the dive. To see it in action first, try the planet card in <b>Help › Samples</b>.</li>
+            <li><b>Time in orbit</b> is how long you can talk over the planet before the dive. <b>Zoom takes</b> sets how long the dive lasts. <b>Test the zoom</b> shows just the dive. With the 3D map, it lands looking straight down, then tilts and turns to your 3D camera. To see it in action first, try the planet card in <b>Help › Samples</b>.</li>
             <li>While the voice plays, <b>Pull back to orbit</b> in the top row (<kbd>J</kbd>) lifts away from the battle and <b>Zoom to the battle</b> drops back in. The battle holds still in between. <b>Record cues</b> remembers both.</li>
             <li>Play in the editor includes the planet only from the Planet tool, so you can test movement from the other tools without waiting.</li>
             <li>It all appears in the exported video, and works with the overhead and the 3D map.</li>
@@ -568,7 +642,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <li>The grid defaults to a chunkier size on small screens; change it with <b>View › Grid size</b>.</li>
           </ul>
         </details>
-        <details open><summary>Keyboard shortcuts</summary>
+        <details><summary>Keyboard shortcuts</summary>
           <p>Shortcuts are ignored while you are typing in a text box and when Ctrl, Cmd or Alt is held.</p>
           <table id="hkTable"></table>
         </details>
@@ -588,7 +662,7 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <div class="sbtns"><button data-sample="all">Load all samples</button><button data-sample="stop">Stop running demos</button></div></div>
           <div class="scard"><h4>Box 1 · Speaker portrait</h4>
             <p>Shows who is speaking and glows brighter when the voice is loud. Two portraits make a conversation; switch with <kbd>1</kbd>, <kbd>2</kbd> or <kbd>S</kbd>, an auto timer, or recorded cues.</p>
-            <div class="sbtns"><button data-sample="portraits">Load sample portraits</button><button data-sample="speakers">Swap speakers</button><button data-goto="images">Open Images tab</button><button data-goto="portrait">Open Portrait tab</button></div></div>
+            <div class="sbtns"><button data-sample="portraits">Load sample portraits</button><button data-sample="speakers">Swap speakers</button><button data-goto="images">Open Boxes tab</button><button data-goto="portrait">Open Portrait tab</button></div></div>
           <div class="scard"><h4>Box 2 · Logo and mission images</h4>
             <p>A faction logo or a set of pictures. Click the box to step through them. It can be a circle, shield, triangle or hexagon, and can spin like a coin.</p>
             <div class="sbtns"><button data-sample="logos">Load sample logos</button><button data-sample="shapes">Cycle the shapes</button><button data-sample="spin">Spin for a few seconds</button><button data-goto="logo">Open Logo &amp; spin tab</button></div></div>
@@ -637,18 +711,19 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
             <div class="sbtns"><button data-sample="airscene">Load air wing scene</button><button data-sample="airrun">Run the scene</button><button data-sample="aircam">Run with camera following</button><button data-sample="airreset">Reset the scene</button></div></div>
           <div class="scard"><h4>Look · CRT effects and colors</h4>
             <p>CRT lines and bevel give the monitor feel; the theme recolors the scope and panels. Try the built-in looks, then restore yours.</p>
-            <div class="sbtns"><button data-sample="crt">CRT off, then on</button><button data-sample="preset:Green (default)">Green</button><button data-sample="preset:Amber terminal">Amber</button><button data-sample="preset:Blue radar">Blue</button><button data-sample="preset:Red alert">Red alert</button><button data-sample="restorecolors">Restore my colors</button></div></div>
+            <div class="sbtns"><button data-sample="crt">CRT off, then on</button><button data-sample="preset:Green (default)">Green</button><button data-sample="preset:Amber terminal">Amber</button><button data-sample="preset:Blue radar">Blue</button><button data-sample="preset:Red alert">Red alert</button><button data-sample="preset:Greyscale">Greyscale</button><button data-sample="restorecolors">Restore my colors</button></div></div>
           <div class="scard"><h4>Opening and ending of a recording</h4>
             <p>An exported video fades in from black and fades out to black, as one whole screen. Preview both without recording.</p>
             <div class="sbtns"><button data-sample="intro">Preview the opening</button><button data-sample="outro">Preview the ending</button></div></div>
           <div class="scard"><h4>Cues, pause and export</h4>
             <p>To build a timed show: turn on <b>Record cues</b>, press Play, then swap speakers and open or hide boxes at the right moments. Turn recording off and play again to replay them. <b>Pause</b> freezes the voice and the video so you can change things, then resume. Everything is captured by <b>Export video</b>.</p>
-            <div class="sbtns"><button data-goto="conv">Open Conversation tab</button><button data-sample="all">Load all samples to practice</button></div></div>
+            <div class="sbtns"><button data-goto="conv">Open Speakers &amp; cues tab</button><button data-sample="all">Load all samples to practice</button></div></div>
         </div>
       </div>
       </div>
     </div>
     <div class="panel" data-panel="conv" hidden>
+      <p class="hint">Name your speakers, then set when the picture changes: add cues on the timeline, or record them live while the voice plays.</p>
       <div class="row"><b class="rl">Speakers</b>
         <input class="nm" id="nm" placeholder="Speaker A name" aria-label="Speaker A name">
         <input class="nm" id="nmb" placeholder="Speaker B name" aria-label="Speaker B name">
@@ -658,9 +733,16 @@ body.maped{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(290
         <label class="grp">Every <input type="number" id="aut" min="1" max="120" value="6" style="width:60px"> s</label>
         <button id="autb" aria-pressed="false">Auto switch: off</button>
       </div>
-      <div class="row"><b class="rl">Cues</b>
+      <div class="row"><b class="rl">Cue timeline</b>
+        <div id="tlw">
+          <canvas id="tl" aria-label="Cue timeline: drag a marker to change its time"></canvas>
+          <div class="tlrow"><span id="tlinfo"></span><label class="grp" id="tltw" hidden>At <input type="number" id="tlt" min="0" step="0.1" style="width:80px"> s</label><button id="tldel" hidden>Delete cue</button><button id="tlundo" disabled>Undo</button></div>
+          <div class="tlrow"><label class="grp">Add <select id="tla" aria-label="Cue to add"></select></label><label class="grp">at <input type="number" id="tlat" min="0" step="0.1" value="0" style="width:80px"> s</label><button id="tlab">Add cue</button></div>
+        </div>
+      </div>
+      <div class="row"><b class="rl">Record live</b>
         <button id="cuer" aria-pressed="false">Record cues: off</button><button id="cuec">Clear cues</button><span id="cuen"></span>
-        <small>Records speaker switches, showing/hiding boxes 4 and 5, spins and image steps while the voice plays.</small>
+        <small>Turn on, press Play, then switch speakers and show or hide boxes at the right moments. Recording replaces the timeline.</small>
       </div>
     </div>
   </div>
@@ -788,7 +870,7 @@ function refreshCirc(){
   requestAnimationFrame(()=>{pend=false;
     if(s.imsFor===s.list){s.circ=s.ims.map(renderCircle);show('b2')}else buildCirc()});
 }
-const VID=new Set();   // object URLs that are videos (box 4)
+const VID=new Set(),VIDB=new Map();   // video object URLs, and the files behind them (kept for saving)   // object URLs that are videos (box 4)
 const slots={};
 ['b1','b2','b4'].forEach(id=>{
   const el=$('#'+id);
@@ -821,7 +903,7 @@ function loadImgs(id,files){
   const s=slots[id];
   const limit=id==='b1'?1:imgs.length;
   Promise.all(imgs.slice(0,limit).map(f=>new Promise(r=>{
-    if(f.type.startsWith('video/')){const u=URL.createObjectURL(f);VID.add(u);r(u);return}const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);
+    if(f.type.startsWith('video/')){const u=URL.createObjectURL(f);VID.add(u);VIDB.set(u,f);r(u);return}const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);
   }))).then(r=>{s.list=id==='b1'&&s.list[1]?[r[0],s.list[1]]:r;s.i=id==='b1'?spk:0;s.circ=null;s.cleans=null;if(id==='b2'&&circleOn)buildCirc();else if(id==='b1'&&cleanOn)buildClean();else show(id)});
 }
 document.querySelectorAll('input[data-slot]').forEach(inp=>{
@@ -1004,7 +1086,7 @@ applyTheme();
 
 // Color presets: built-in ones plus your own, kept in this browser
 const builtin={'Green (default)':{scope:'#5dffa0',bg:'#0c1210',hue:147},'Amber terminal':{scope:'#ffb000',bg:'#140e04',hue:41},
-  'Blue radar':{scope:'#4db8ff',bg:'#07101a',hue:205},'Red alert':{scope:'#ff4d4d',bg:'#180808',hue:0}};
+  'Blue radar':{scope:'#4db8ff',bg:'#07101a',hue:205},'Red alert':{scope:'#ff4d4d',bg:'#180808',hue:0},'Greyscale':{scope:'#d9d9d9',bg:'#0b0b0b',hue:0}};
 let user={};
 try{user=JSON.parse(localStorage.getItem('mbPresets')||'{}')}catch(e){user={}}
 function saveUser(){try{localStorage.setItem('mbPresets',JSON.stringify(user));return true}catch(e){return false}}
@@ -1023,13 +1105,14 @@ $('#pre').addEventListener('change',e=>{
   const p=(v[0]==='b'?builtin:user)[v.slice(2)];if(!p)return;
   T.scope=p.scope;T.bg=p.bg;$('#hue').value=p.hue;
   if(p.pbg){pbg.color=p.pbg;$('#pbg').value=p.pbg;applyPbg()}
+  {const gc=p.grid||(v[0]==='b'?p.scope:null);if(gc){const e=$('#rgc');e.value=gc;e.dispatchEvent(new Event('input'));try{P.color=gc;planetSave();planetUI()}catch(_){}}}   // the radar grid, sweep and planet lines follow the preset
   applyTheme();
 });
 $('#prs').addEventListener('click',()=>{
   const n=$('#prn').value.trim();
   if(!n){say('Type a name first');return}
   if(builtin[n]){say('That name is built in, pick another');return}
-  user[n]={scope:T.scope,bg:T.bg,hue:+$('#hue').value,pbg:pbg.color};
+  user[n]={scope:T.scope,bg:T.bg,hue:+$('#hue').value,pbg:pbg.color,grid:radar.grid};
   say(saveUser()?'Saved "'+n+'"':'Saved for this session only');
   $('#prn').value='';fillPre('u:'+n);
 });
@@ -1044,7 +1127,7 @@ fillPre('');
 // Control bar tabs: one panel open at a time; click the open tab again to fold it away
 let curTab='images';
 const SMALL=window.matchMedia('(max-width:820px),(pointer:coarse)');
-const defTab=()=>SMALL.matches?null:'images';
+const defTab=()=>SMALL.matches?null:'start';
 const edOn=()=>document.body.classList.contains('maped');
 function openTab(n,quiet){
   if(n==='radar'){if(!radar.on)setFive(true,false,true);if(curTab!=='radar')edOpen()}
@@ -1208,22 +1291,23 @@ function resize(){   // layout size, so an animation's scale transform never shr
   if(typeof rcv!=='undefined'&&rcv.clientWidth){rcv.width=Math.max(1,rcv.clientWidth*d);rcv.height=Math.max(1,rcv.clientHeight*d)}
 }
 new ResizeObserver(resize).observe($('#b3'));
-$('#aud').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;
+let voice=null;   // the voice file as loaded, kept so the briefing can be saved with it
+async function voiceFile(f){if(f)await loadVoice(await f.arrayBuffer(),f.name,f.type)}
+async function loadVoice(bytes,name,type){
   stop();
-  $('#status').textContent='Loading '+f.name+'…';
+  $('#status').textContent='Loading '+name+'…';
   try{
     ac=ac||new (window.AudioContext||window.webkitAudioContext)();
     recDest=recDest||ac.createMediaStreamDestination();
-    buf=await ac.decodeAudioData(await f.arrayBuffer());
+    buf=await ac.decodeAudioData(bytes.slice(0));voice={name,type:type||'audio/mpeg',bytes,buf};
     analyser=ac.createAnalyser();analyser.fftSize=2048;
     analyser.connect(ac.destination);analyser.connect(recDest);
     data=new Uint8Array(analyser.fftSize);
     $('#play').disabled=false;$('#rec').disabled=false;
-    $('#status').textContent=f.name;
-  }catch(err){$('#status').textContent='Could not read that audio file. Try MP3, WAV or OGG.'}
-  e.target.value='';
-});
+    $('#status').textContent=name;return true;
+  }catch(err){$('#status').textContent='Could not read that audio file. Try MP3, WAV or OGG.';return false}
+}
+document.querySelectorAll('#aud,input[data-voice]').forEach(i=>i.addEventListener('change',e=>{voiceFile(e.target.files[0]);e.target.value=''}));
 function start(){
   if(!buf)return;
   ac.resume();
@@ -1470,7 +1554,7 @@ $('#rec').addEventListener('click',async()=>{
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   mr.onstop=()=>{
     const type=mr.mimeType||'video/webm',ext=type.includes('mp4')?'mp4':'webm';
-    lastVid={blob:new Blob(chunks,{type}),name:'mission-briefing.'+ext};
+    lastVid={blob:new Blob(chunks,{type}),name:(brSlug()||'mission-briefing')+'.'+ext};
     clearOutro();rec=null;$('#rec').textContent='Export video';$('#rec').disabled=false;
     saveVid();
   };
@@ -1525,12 +1609,12 @@ $('#aut').addEventListener('input',e=>{autoSec=Math.max(1,+e.target.value||6)});
 $('#cuer').title='While the voice plays, records speaker switches, showing/hiding boxes 4 and 5, spins and image steps, then replays them at the same times';
 $('#cuer').addEventListener('click',e=>{cueRec=!cueRec;e.target.setAttribute('aria-pressed',cueRec);e.target.textContent='Record cues: '+(cueRec?'on':'off');if(cueRec)$('#status').textContent='Cue recording is on: press Play, then switch speakers, show/hide boxes 4 and 5, spin or step images at the right moments.'});
 $('#cuec').addEventListener('click',()=>{cues=[];cuen()});
-$('#pb').addEventListener('change',e=>{
+document.querySelectorAll('#pb,.pbin').forEach(inp=>inp.addEventListener('change',e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!f.type.startsWith('image/'))return;
   const fr=new FileReader();
   fr.onload=()=>{const s=slots.b1;if(!s.list[0])s.list[0]=fr.result;s.list[1]=fr.result;s.cleans=null;if(cleanOn)buildClean();else show('b1')};
   fr.readAsDataURL(f);
-});
+}));
 
 // ===== Radar grid (box 5): own grid color, placeable contacts that move on programmed courses =====
 const rcv=$('#radar'),rctx=rcv.getContext('2d');
@@ -1552,7 +1636,8 @@ function resetRun(){
   for(const k of radar.contacts){k.px=k.x;k.py=k.y;k.wi=0;k.rh=k.hdg;k.done=false;k.trail=[];k.shown=false;k.tf=0;k.dead=false;k.fate='';k.hitBy=null;k.hitAt=0;k.hitK=null;k.aeng=0;k.az=k.alt||0;k.vs=k.spd;k.lw=-1}
   for(const m of radar.combats){m.tripped=false;m.popAt=0}
 }
-function saveRadar(){try{uTrack();localStorage.setItem('mbRadarNato',JSON.stringify({grid:radar.grid,cols:radar.cols,sweep:radar.sweep,snap:radar.snap,type:radar.type,kind:radar.kind,shp:radar.shp,ech:radar.ech,hq:radar.hq,sus:radar.sus,nsty:radar.nsty,nsz:radar.nsz,mult:radar.mult,n:radar.n,cn:radar.cn,terrain:radar.terrain,combats:radar.combats.map(m=>({id:m.id,label:m.label,x:m.x,y:m.y,rad:m.rad,vis:m.vis,who:m.who,area:m.area,effect:m.effect,alt:m.alt||0,am:!!m.am})),
+let radarJSON=null;function radarStore(k,v){radarJSON=v;localStorage.setItem(k,v)}
+function saveRadar(){try{uTrack();radarStore('mbRadarNato',JSON.stringify({grid:radar.grid,cols:radar.cols,sweep:radar.sweep,snap:radar.snap,type:radar.type,kind:radar.kind,shp:radar.shp,ech:radar.ech,hq:radar.hq,sus:radar.sus,nsty:radar.nsty,nsz:radar.nsz,mult:radar.mult,n:radar.n,cn:radar.cn,terrain:radar.terrain,combats:radar.combats.map(m=>({id:m.id,label:m.label,x:m.x,y:m.y,rad:m.rad,vis:m.vis,who:m.who,area:m.area,effect:m.effect,alt:m.alt||0,am:!!m.am})),
   contacts:radar.contacts.map(k=>({id:k.id,label:k.label,type:k.type,shape:k.shape,ech:k.ech||'00',hq:!!k.hq,sus:!!k.sus,stat:k.stat,cmb:k.cmb,sz:k.sz,x:k.x,y:k.y,mode:k.mode,hdg:k.hdg,spd:k.spd,edge:k.edge,at:k.at,wps:k.wps,loop:k.loop,alt:k.alt||0,acc:k.acc||0,rot:k.rot==null?null:k.rot,atk:k.atk==null?null:k.atk,atw:k.atw==null?null:k.atw,lead:k.lead==null?null:k.lead,adm:k.adm||'none',rng:k.rng==null?null:k.rng,adl:k.adl==null?null:k.adl}))}))}catch(e){}}
 
 // ===== Undo / redo for radar edits (contacts, markers, terrain pieces): snapshots taken whenever a change is saved =====
@@ -2473,7 +2558,9 @@ onTer('#rtn',(f,t)=>{f.label=t.value.slice(0,16)});
 $('#rtdel').addEventListener('click',()=>delSel());
 $('#rgc').addEventListener('input',e=>{radar.grid=e.target.value;saveRadar()});
 $('#rgs').addEventListener('input',e=>{radar.cols=+e.target.value;saveRadar()});
-$('#rsw').addEventListener('click',e=>{radar.sweep=!radar.sweep;e.target.setAttribute('aria-pressed',radar.sweep);e.target.textContent='Sweep: '+(radar.sweep?'on':'off');saveRadar()});
+function syncSweep(){for(const b of [$('#rsw'),$('#rsw2')])if(b){b.setAttribute('aria-pressed',radar.sweep);b.textContent='Radar sweep: '+(radar.sweep?'on':'off')}}
+$('#rsw').addEventListener('click',()=>{radar.sweep=!radar.sweep;syncSweep();saveRadar()});
+$('#rsw2').addEventListener('click',()=>$('#rsw').click());
 $('#rsn').addEventListener('click',e=>{radar.snap=!radar.snap;e.target.setAttribute('aria-pressed',radar.snap);e.target.textContent='Snap to grid: '+(radar.snap?'on':'off');saveRadar()});
 $('#rty').addEventListener('change',e=>{radar.type=e.target.value;saveRadar()});
 $('#rkd').addEventListener('change',e=>{radar.kind=e.target.value;syncTerrainUI();saveRadar()});
@@ -2481,8 +2568,7 @@ $('#rsh').addEventListener('change',e=>{radar.shp=e.target.value;saveRadar()});
 $('#rms').addEventListener('input',e=>{radar.mult=+e.target.value;$('#rmv').textContent=radar.mult+'×';saveRadar()});
 new ResizeObserver(()=>{const d=window.devicePixelRatio||1;if(!rcv.clientWidth)return;rcv.width=Math.max(1,rcv.clientWidth*d);rcv.height=Math.max(1,rcv.clientHeight*d)}).observe($('#b5'));
 // restore last radar setup
-try{
-  const o=JSON.parse(localStorage.getItem('mbRadarNato')||localStorage.getItem('mbRadar')||'null');
+function radarFrom(o){
   if(o){
     if(o.grid)radar.grid=o.grid;if(o.cols)radar.cols=(o.cols===16&&!SMALL.matches)?28:o.cols;radar.sweep=o.sweep!==false;radar.snap=o.snap!==false;if(RT[o.type])radar.type=o.type;if(o.kind==='static'||o.kind==='combat'||o.kind==='terrain')radar.kind=o.kind;if(o.shp)radar.shp=o.shp;if(o.ech)radar.ech=o.ech;radar.hq=!!o.hq;radar.sus=!!o.sus;if(o.nsty)radar.nsty=o.nsty;if(o.nsz>0)radar.nsz=o.nsz;if(o.mult>0)radar.mult=o.mult;
     radar.contacts=(o.contacts||[]).filter(k=>RT[k.type]).map(k=>mkContact(k));
@@ -2490,16 +2576,19 @@ try{
     if(o.n>radar.n)radar.n=o.n;
     radar.combats=(o.combats||[]).map(m=>mkCombat(m));if(o.cn>radar.cn)radar.cn=o.cn;
   }
-}catch(e){}
+}
+try{radarFrom(JSON.parse(localStorage.getItem('mbRadarNato')||localStorage.getItem('mbRadar')||'null'))}catch(e){}
+function radarAfter(){
 {const t=radar.terrain;   // a first visit (or an older save) starts with a scattered landscape to edit
   if(!Array.isArray(t.features))t.features=[];
   if(!t.features.length&&!t.cleared)t.features=tGen(t.style,t.seed);
   t.fid=Math.max(t.fid||1,...t.features.map(f=>f.id+1),1);tDirty()}
 syncTerrainUI();$('#rgc').value=radar.grid;$('#rgs').value=radar.cols;$('#rty').value=radar.type;$('#rkd').value=radar.kind;$('#rsh').value=radar.shp;$('#rms').value=radar.mult;$('#rmv').textContent=radar.mult+'×';
-$('#rsw').setAttribute('aria-pressed',radar.sweep);$('#rsw').textContent='Sweep: '+(radar.sweep?'on':'off');
+syncSweep();
 $('#rsn').setAttribute('aria-pressed',radar.snap);$('#rsn').textContent='Snap to grid: '+(radar.snap?'on':'off');
 resetRun();
-uLast=uSnap();uSync();$('#rundo').addEventListener('click',rUndo);$('#rredo').addEventListener('click',rRedo);
+uLast=uSnap();uSync()}
+radarAfter();$('#rundo').addEventListener('click',rUndo);$('#rredo').addEventListener('click',rRedo);
 
 // ===== News ticker + video for box 4 =====
 const tk={on:false,text:'Breaking: the briefing console now has a live news ticker\nType your own headlines here, one per line\nImages, GIFs and video can play behind the ticker in box 4',label:'BREAKING',sep:'•',speed:7,size:16,bar:'#b3122d',ink:'#ffffff',op:1,pos:'bottom',dir:-1,t:0,last:performance.now()};
@@ -2642,11 +2731,13 @@ function drawMap(c,x,y,w,h,edit){
   if(!ter.on||(edit&&!ter.v3))return drawRadarFlat(c,x,y,w,h,edit);
   drawRadar3D(c,x,y,w,h,edit);
 }
+// after a planet dive the 3D map arrives straight down, then tilts and turns to its own camera
+function camLand(){let d=1;try{d=pl.ld}catch(e){}return d>=1?1:d<=0?0:d*d*(3-2*d)}
 function drawRadar3D(c,x,y,w,h,edit){
   if(w<4||h<4)return;
   const cols=radar.cols,rows=rRows(w,h),sub=cols>40?1:2,NX=cols*sub,NY=rows*sub,asp=w/h,u1=Math.max(1,w/900),gc=radar.grid,rgb=hx(gc).join(','),bg=mixc('#000000',gc,.05);
   ter.ar=asp;
-  const M=terMesh(NX,NY),zs=ter.relief/100*.3,ph=ter.tilt*Math.PI/180,th=(ter.rot+ter.yaw)*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph),D=2.6;
+  const M=terMesh(NX,NY),zs=ter.relief/100*.3,lk=camLand(),ph=ter.tilt*lk*Math.PI/180,th=(((ter.rot+ter.yaw)%360+540)%360-180)*lk*Math.PI/180,cs=Math.cos(th),sn=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph),D=2.6;
   const P=(u,v,z)=>{const X=(u-.5)*asp,Y=v-.5,Xr=X*cs-Y*sn,Yr=X*sn+Y*cs,sy=Yr*cp-z*sp,t=Yr*sp+z*cp,f=D/(D-t);return [Xr*f,sy*f,f]};
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])for(const z of [0,zs]){const p=P(u,v,z);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
@@ -2714,20 +2805,14 @@ function drawRadar3D(c,x,y,w,h,edit){
   if(outerJ){for(let j=ja;j!==jb;j+=dj)for(let i=ia;i!==ib;i+=di)cell(i,j)}
   else{for(let i=ia;i!==ib;i+=di)for(let j=ja;j!==jb;j+=dj)cell(i,j)}
   const cl=v=>Math.min(1,Math.max(0,v)),gP=(u,v,dz)=>{const p=P(u,v,terH(cl(u),cl(v))*zs+(dz||0));return [ox+p[0]*sc,oy+p[1]*sc,p[2]]};
-  // sweep, draped over the terrain
+  // sweep in 3D: a scan line that runs across the map from left to right, lying on the ground, with a fading trail behind it
   if(radar.sweep){
-    const R=Math.hypot(w,h)/2,a0=(performance.now()/4000%1)*Math.PI*2-Math.PI/2,N=16;
-    const ray=a=>{const pts=[];for(let s=0;s<=40;s++){const t=s/40*R,uu=.5+Math.cos(a)*t/w,vv=.5+Math.sin(a)*t/h;if(uu<0||uu>1||vv<0||vv>1)break;const p=gP(uu,vv,.003);pts.push(p)}return pts};
-    let prev=ray(a0);
-    for(let k=1;k<=N;k++){
-      const cur=ray(a0-k*.06);
-      if(prev.length>1&&cur.length>1){
-        c.fillStyle='rgba('+rgb+','+(.2*(1-k/N)).toFixed(3)+')';c.beginPath();c.moveTo(prev[0][0],prev[0][1]);
-        for(const p of prev)c.lineTo(p[0],p[1]);for(let q=cur.length-1;q>=0;q--)c.lineTo(cur[q][0],cur[q][1]);c.closePath();c.fill();
-      }
-      prev=cur;
-    }
-    const lead=ray(a0);c.strokeStyle='rgba('+rgb+',.6)';c.lineWidth=2*u1;c.beginPath();lead.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
+    const T0=(performance.now()/4000)%1,su=T0*1.3-.05,NV=48,line=uu=>{const pts=[];for(let j=0;j<=NV;j++)pts.push(gP(uu,j/NV,.004));return pts};
+    const TR=.16,K=10;
+    for(let k=0;k<K;k++){const u0=su-TR*k/K,u1=su-TR*(k+1)/K;if(u0<0||u1>1)continue;
+      const A=line(Math.min(1,u0)),B=line(Math.max(0,u1));c.fillStyle='rgba('+rgb+','+(.2*(1-k/K)).toFixed(3)+')';
+      c.beginPath();A.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));for(let i=B.length-1;i>=0;i--)c.lineTo(B[i][0],B[i][1]);c.closePath();c.fill()}
+    if(su>=0&&su<=1){const L=line(su);c.save();c.shadowColor='rgb('+rgb+')';c.shadowBlur=8*u1;c.strokeStyle='rgba('+rgb+',.9)';c.lineWidth=2*u1;c.beginPath();L.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.restore()}
   }
   const cwS=sc*asp/cols,selK=edit?selC():null,RTc=selK?RT[selK.type]:'#fff';
   if(selK&&selK.mode!=='hold'){
@@ -2965,8 +3050,9 @@ function faceRad(k){
 function cAlt(k){return Math.round((k.az==null?k.alt:k.az)||0)}   // altitude right now (runs along waypoints), else the set altitude
 // ===== Urban areas, roads (map features) =====
 Object.assign(ter,{UL:60,UR:34,urb:new Set(),roads:[],cur:null,tool:'mark',brush:1,urbH:50,fv:1,painting:null,fc:null,lt:0,lx:0,ly:0});
-function featSave(){try{localStorage.setItem('mbFeatsNato',JSON.stringify({urb:[...ter.urb],roads:ter.roads,urbH:ter.urbH}))}catch(e){}uTrack()}
-try{const o=JSON.parse(localStorage.getItem('mbFeatsNato')||localStorage.getItem('mbFeats')||'null');if(o){ter.urb=new Set((o.urb||[]).filter(Number.isFinite));ter.roads=(o.roads||[]).filter(r=>Array.isArray(r)&&r.length>1);if(o.urbH>0)ter.urbH=o.urbH}}catch(e){}
+let featJSON=null;function featSave(){try{localStorage.setItem('mbFeatsNato',featJSON=JSON.stringify({urb:[...ter.urb],roads:ter.roads,urbH:ter.urbH}))}catch(e){}uTrack()}
+function featFrom(o){if(o){ter.urb=new Set((o.urb||[]).filter(Number.isFinite));ter.roads=(o.roads||[]).filter(r=>Array.isArray(r)&&r.length>1);if(o.urbH>0)ter.urbH=o.urbH}}
+try{featFrom(JSON.parse(localStorage.getItem('mbFeatsNato')||localStorage.getItem('mbFeats')||'null'))}catch(e){}
 uFeat=()=>({u:[...ter.urb],r:ter.roads});uLast=uSnap();
 function featPaintAt(u,v,erase){
   const ci=Math.floor(u*ter.UL),cj=Math.floor(v*ter.UR),r=ter.brush-1;
@@ -3071,8 +3157,8 @@ function terFeat(NX,NY,w,asp,u1){
 const PKEY='mbPlanetNato';
 const P={on:false,name:'UNNAMED WORLD',type:'temperate',seed:7,site:'BATTLE SITE',lat:46,lon:12,orbit:5,zoom:6,color:'#5dffa0'};
 const PTYPES={temperate:{n:'Temperate',sea:.62,d:.05,f:1.5},ocean:{n:'Ocean',sea:.86,d:.035,f:1.9},desert:{n:'Desert',sea:.1,d:.055,f:1.6},ice:{n:'Ice',sea:.4,d:.04,f:2.2},barren:{n:'Barren rock',sea:0,d:.075,f:2.6}};
-const pl={mode:'map',z:1,t:0,lon:0,lat:12,from:{lon:0,lat:12},spd:6,touch:0,arm:false,wr:false,frt:null,frozen:null};
-const PZ=90,RAD=Math.PI/180;
+const pl={mode:'map',z:1,t:0,lon:0,lat:12,from:{lon:0,lat:12},spd:6,ld:1,touch:0,arm:false,wr:false,frt:null,frozen:null};
+const PZ=90,RAD=Math.PI/180,LAND=2.2;   // seconds the 3D camera takes to tilt after landing
 function planetSave(){if(pl.demo)return;try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 // --- the world itself: seeded noise, a displaced wire mesh and coastlines
 let pw=null;
@@ -3111,11 +3197,11 @@ function planetWorld(){
 const pEase=z=>z<.5?4*z*z*z:1-Math.pow(-2*z+2,3)/2;
 const pShort=(a,b)=>((b-a)%360+540)%360-180;
 const planetBusy=()=>!!radar.src&&pl.mode!=='map';
-function planetDive(){pl.from={lon:pl.lon,lat:pl.lat};pl.mode='in'}
+function planetDive(){pl.from={lon:pl.lon,lat:pl.lat};pl.mode='in';pl.ld=0}
 function planetStart(src){   // a run is starting: voice playback, a recording or a preview
   pl.arm=false;pl.frt=null;
   if(!P.on||(src==='v'&&edOn()&&edTab!=='planet')){pl.mode='map';pl.z=1;return}
-  pl.mode='seq';pl.t=0;pl.z=0;
+  pl.mode='seq';pl.t=0;pl.z=0;pl.ld=0;
   const turn=((P.lon-35-pl.lon)%360+360)%360;pl.spd=P.orbit>0&&turn/P.orbit<32?turn/P.orbit:8;   // turn so the battle site is coming into view as the dive begins
   if(P.orbit<=0)planetDive();
 }
@@ -3135,8 +3221,8 @@ function planetStep(dt,src){
   const spin=s=>{if(performance.now()-pl.touch>4000)pl.lon+=s*dt};
   if(!src){
     if(pl.mode==='test'){
-      pl.t+=dt;const q=(pl.t-.6)/P.zoom;pl.z=Math.max(0,Math.min(1,q));
-      if(pl.t>P.zoom+2.2){pl.mode='map';pl.lon=P.lon-20;pl.lat=12}
+      pl.t+=dt;const q=(pl.t-.6)/P.zoom;pl.z=Math.max(0,Math.min(1,q));pl.ld=ter.on?Math.max(0,Math.min(1,(pl.t-.6-P.zoom)/LAND)):1;
+      if(pl.t>P.zoom+(ter.on?LAND+1.8:2.2)){pl.mode='map';pl.lon=P.lon-20;pl.lat=12}
       return;
     }
     if(pl.mode==='seq'||pl.mode==='in'||pl.mode==='out'){   // the voice ended before the dive did
@@ -3144,6 +3230,7 @@ function planetStep(dt,src){
       if(pl.mode!=='out')radar.frozen=false;   // the battle never started, so there is no end state to show
     }
     if(pl.mode!=='orbit')pl.mode='map';
+    pl.ld=1;
     const show=edOn()?edTab==='planet':(P.on&&(!radar.frozen||pl.arm))||(pl.mode==='orbit'&&radar.frozen);
     if(!radar.frozen&&pl.mode==='orbit')pl.mode='map';
     pl.z=show?0:1;if(show)spin(6);return;
@@ -3151,9 +3238,9 @@ function planetStep(dt,src){
   if(!go)return;
   if(pl.mode==='seq'){pl.t+=dt;pl.lon+=pl.spd*dt;pl.lat+=(12-pl.lat)*Math.min(1,dt);if(pl.t>=P.orbit)planetDive()}
   else if(pl.mode==='in'){pl.z=Math.min(1,pl.z+dt/P.zoom);if(pl.z>=1)pl.mode='map'}
-  else if(pl.mode==='out'){pl.z=Math.max(0,pl.z-dt/P.zoom);if(pl.z<=0){pl.mode='orbit';pl.lon=pl.from.lon;pl.lat=pl.from.lat}}
+  else if(pl.mode==='out'){if(pl.ld>0&&ter.on){pl.ld=Math.max(0,pl.ld-dt/LAND);return}pl.ld=0;pl.z=Math.max(0,pl.z-dt/P.zoom);if(pl.z<=0){pl.mode='orbit';pl.lon=pl.from.lon;pl.lat=pl.from.lat}}
   else if(pl.mode==='orbit')pl.lon+=6*dt;
-  else pl.z=1;
+  else{pl.z=1;if(pl.ld<1)pl.ld=ter.on?Math.min(1,pl.ld+dt/LAND):1}
 }
 // --- drawing
 let pOff=null;
@@ -3269,11 +3356,289 @@ $('#pltest').addEventListener('click',()=>{if(!radar.src)planetGo()});
 $('#plgo').addEventListener('click',()=>planetGo());
 planetUI();
 function planetTick(){   // the console button says what it will do next
-  const b=$('#plgo'),t=!radar.src?'Planet zoom':pl.mode==='map'||pl.mode==='in'?'Pull back to orbit':'Zoom to the battle';if(b.textContent!==t)b.textContent=t;if(b.hidden===radar.on)b.hidden=!radar.on;
+  const b=$('#plgo'),t=!radar.src?'Planet zoom':pl.mode==='map'||pl.mode==='in'?'Pull back to orbit':'Zoom to the battle';if(b.textContent!==t)b.textContent=t;const hid=!(radar.on&&(P.on||pl.mode!=='map'));if(b.hidden!==hid)b.hidden=hid;
+}
+
+// ===== Briefing files: save everything to one file, open it again, start a new one =====
+const brSlug=()=>($('#bname').value||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50);
+const fmtT=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+function encodeWav(b){   // a voice made in the page (the sample) is kept as a plain WAV file
+  const ch=b.getChannelData(0),n=ch.length,out=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)out.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');out.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);
+  out.setUint32(24,b.sampleRate,true);out.setUint32(28,b.sampleRate*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);w(36,'data');out.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)out.setInt16(44+i*2,Math.max(-1,Math.min(1,ch[i]))*32767,true);
+  return out.buffer;
+}
+const toDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+function fromDataURL(u){const i=u.indexOf(','),bin=atob(u.slice(i+1)),a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);return{bytes:a,type:(u.slice(5,i).split(';')[0])||''}}
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function brState(){
+  const st=$('#stage').classList;
+  return{v:1,name:$('#bname').value,
+    look:{scope:T.scope,bg:T.bg,hue:+$('#hue').value,crt:crtOn,crtI,bev:bevOn,intro:introOn,outro:outroOn,outroSnd,exMode,tagK},
+    por:{pbg:pbg.color,pp:{z:pp.z,x:pp.x,y:pp.y},clean:cleanOn,cleanT},
+    logo:{circle:circleOn,cp:{mode:cp.mode,zoom:cp.zoom,ox:cp.ox,oy:cp.oy,bg:cp.bg,shape:cp.shape}},
+    tk:{on:tk.on,text:tk.text,label:tk.label,sep:tk.sep,speed:tk.speed,size:tk.size,bar:tk.bar,ink:tk.ink,op:tk.op,pos:tk.pos,dir:tk.dir},
+    conv:{names:[$('#nm').value,$('#nmb').value],auto:autoOn,autoSec,cues:cues.map(c=>Object.assign({},c))},
+    lay:{four:st.contains('four'),five:st.contains('five'),no1:st.contains('no1'),no2:st.contains('no2'),spin2:!!slots.b2.spin,spin4:!!slots.b4.spin,i2:slots.b2.i,i4:slots.b4.i},
+    map:{radar:radarJSON||lsGet('mbRadarNato')||(saveRadar(),radarJSON),feats:featJSON||lsGet('mbFeatsNato')||(featSave(),featJSON),terr:!!ter.on,planet:Object.assign({},P)}};
+}
+const setV=(id,v,ev)=>{const e=$(id);if(!e||v==null)return;e.value=v;if(ev)e.dispatchEvent(new Event(ev))};
+const togTo=(id,cur,want)=>{if(want!=null&&!!cur!==!!want)$(id).click()};
+function brApplyState(s,map){
+  const L=s.look||{};
+  if(L.scope){T.scope=L.scope;T.bg=L.bg||T.bg;if(L.hue!=null)$('#hue').value=L.hue;applyTheme()}
+  togTo('#crtb',crtOn,L.crt);if(L.crtI!=null)setV('#crt',L.crtI,'input');togTo('#bevb',bevOn,L.bev);
+  if(L.intro!=null)setIntro(!!L.intro);if(L.outro!=null)setOutro(!!L.outro);if(L.outroSnd!=null)setOutroSnd(!!L.outroSnd);
+  if(L.exMode&&L.exMode!==exMode)$('#exm').click();if(L.tagK)setTagK(L.tagK);
+  const R=s.por||{};
+  if(R.pbg){pbg.color=R.pbg;$('#pbg').value=R.pbg;applyPbg()}
+  if(R.pp){Object.assign(pp,R.pp);applyPp()}
+  if(R.cleanT!=null){cleanT=R.cleanT;$('#ct').value=R.cleanT}togTo('#clean',cleanOn,R.clean);
+  const G=s.logo||{};
+  if(G.cp){Object.assign(cp,G.cp);$('#shp').value=cp.shape;$('#zm').value=cp.zoom;$('#ox').value=cp.ox;$('#oy').value=cp.oy;$('#bgc').value=cp.bg;circUI()}
+  togTo('#circ',circleOn,G.circle);
+  const K=s.tk||{},km={text:'tktext',label:'tklab',sep:'tksep',speed:'tkspd',size:'tksz',bar:'tkbar',ink:'tkink',op:'tkop',pos:'tkpos',dir:'tkdir'};
+  for(const k in km)if(K[k]!=null){tk[k]=typeof tk[k]==='number'?+K[k]:K[k];$('#'+km[k]).value=K[k]}
+  try{tkMc={}}catch(e){}
+  if(K.on!=null)setTicker(!!K.on,true);
+  const C=s.conv||{};
+  if(C.names){$('#nm').value=C.names[0]||'';$('#nmb').value=C.names[1]||'';updTag()}
+  togTo('#autb',autoOn,C.auto);if(C.autoSec){autoSec=C.autoSec;$('#aut').value=C.autoSec}
+  if(C.cues){cues=C.cues.filter(c=>c&&isFinite(c.t));cueDone={};cuen();tlSel=null}
+  $('#bname').value=s.name||'';
+  const Y=s.lay||{};
+  if(Y.four!=null)setFour(!!Y.four,true,true);if(Y.no1!=null)setHide(1,!!Y.no1,true,true);if(Y.no2!=null)setHide(2,!!Y.no2,true,true);
+  if(Y.spin2!=null)setSpin('2',!!Y.spin2,true);if(Y.spin4!=null)setSpin('4',!!Y.spin4,true);
+  if(map&&s.map){
+    const M=s.map;
+    try{radar.sel=radar.csel=radar.tsel=null;radar.addWp=false;if(M.radar){radar.contacts=[];radar.combats=[];radarFrom(JSON.parse(M.radar))}
+      if(M.feats){ter.urb=new Set();ter.roads=[];ter.cur=null;featFrom(JSON.parse(M.feats));ter.fv=(ter.fv||0)+1}
+      radarAfter();uStack.length=0;uRedo.length=0;uLast=uSnap();uSync();saveRadar();featSave();syncSel()}catch(e){console.error(e)}
+    if(M.planet){for(const k in P)if(typeof M.planet[k]===typeof P[k])P[k]=M.planet[k];planetSave();planetUI();pl.lon=P.lon-20}
+    if(M.terr!=null&&!!M.terr!==!!ter.on)setTerrain(!!M.terr,true);
+  }
+  if(Y.five!=null)setFive(!!Y.five,true,true);
+  return Y;
+}
+async function toMem(){
+  const b4=[];for(const u of slots.b4.list){if(!VID.has(u))b4.push({img:u});else if(VIDB.get(u))b4.push({vid:VIDB.get(u)})}
+  let v=null;if(voice&&voice.buf===buf)v={name:voice.name,type:voice.type,bytes:voice.bytes};else if(buf)v={name:'voice.wav',type:'audio/wav',bytes:encodeWav(buf)};
+  return{state:brState(),b1:slots.b1.list.slice(),b2:slots.b2.list.slice(),b4,pbg:pbg.url,voice:v};
+}
+function clearVoice(){stop();buf=null;voice=null;$('#play').disabled=true;$('#rec').disabled=true;$('#status').textContent='No voice file loaded'}
+async function applyMem(M,opt){
+  if(rec)return false;
+  if(playing)stop();
+  if(typeof sStop==='function')sStop();
+  if(radar.preview||radar.src){radar.hold=false;$('#rrs').click()}
+  setSpk(0,true);
+  const Y=brApplyState(M.state||{},opt&&opt.map);
+  const b1=slots.b1,b2=slots.b2,b4=slots.b4;
+  b1.list=(M.b1||[]).filter(Boolean);b1.i=0;b1.cleans=null;
+  b2.list=(M.b2||[]).filter(Boolean);b2.i=Math.min(Y.i2||0,Math.max(0,b2.list.length-1));b2.circ=null;b2.imsFor=null;
+  b4.list=[];for(const x of M.b4||[]){if(x.img)b4.list.push(x.img);else if(x.vid){const u=URL.createObjectURL(x.vid);VID.add(u);VIDB.set(u,x.vid);b4.list.push(u)}}
+  b4.i=Math.min(Y.i4||0,Math.max(0,b4.list.length-1));b4.circ=null;
+  if(cleanOn&&b1.list.length)buildClean();else show('b1');
+  if(circleOn&&b2.list.length)buildCirc();else show('b2');
+  show('b4');updTag();
+  pbg.url=M.pbg||null;pbg.img=null;if(pbg.url){const i=new Image();i.onload=()=>{pbg.img=i};i.src=pbg.url}applyPbg();
+  if(M.voice&&M.voice.bytes)await loadVoice(M.voice.bytes instanceof ArrayBuffer?M.voice.bytes:M.voice.bytes.buffer,M.voice.name,M.voice.type);else clearVoice();
+  return true;
+}
+function bsay(t){$('#bmsg').textContent=t;clearTimeout(bsay.t);bsay.t=setTimeout(()=>{$('#bmsg').textContent=''},8000)}
+async function saveFile(name,blob){
+  const dl=await dlReady;
+  if(dl){try{await dl.save({filename:name,data:blob});return 'saved'}catch(e){return(e&&e.code)||'failed'}}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return 'started';
+}
+let brSaving=false;
+async function brSave(){
+  if(brSaving)return;brSaving=true;bsay('Packing the briefing…');$('#status').textContent='Packing the briefing…';
+  try{
+    const M=await toMem(),out={app:'mission-briefing-console',v:1,saved:new Date().toISOString(),state:M.state,b1:M.b1,b2:M.b2,pbg:M.pbg,b4:[],voice:null};
+    for(const x of M.b4)out.b4.push(x.img?{img:x.img}:{vid:await toDataURL(x.vid)});
+    if(M.voice)out.voice={name:M.voice.name,type:M.voice.type,data:await toDataURL(new Blob([M.voice.bytes],{type:M.voice.type}))};
+    const name=(brSlug()||'mission-briefing')+'.json',r=await saveFile(name,new Blob([JSON.stringify(out)],{type:'application/json'}));
+    const t=r==='saved'?'Saved '+name:r==='started'?'Download started: '+name:r==='declined'?'Not saved. Press Save briefing to try again.':r==='host_unavailable'?'This app cannot save files. Open the page in a browser to save.':'Could not save the briefing. Try again.';
+    bsay(t);$('#status').textContent=t;
+  }catch(e){bsay('Could not save the briefing.')}
+  brSaving=false;
+}
+function memFromFile(o){
+  if(!o||o.app!=='mission-briefing-console'||!o.state)throw new Error('not a briefing');
+  const M={state:o.state,b1:o.b1||[],b2:o.b2||[],pbg:o.pbg||null,b4:[],voice:null};
+  for(const x of o.b4||[]){if(x.img)M.b4.push({img:x.img});else if(x.vid){const d=fromDataURL(x.vid);M.b4.push({vid:new Blob([d.bytes],{type:d.type||'video/mp4'})})}}
+  if(o.voice&&o.voice.data){const d=fromDataURL(o.voice.data);M.voice={name:o.voice.name||'voice',type:o.voice.type||d.type,bytes:d.bytes.buffer}}
+  return M;
+}
+$('#bopen').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(rec){bsay('Finish the video export first.');return}
+  bsay('Opening '+f.name+'…');
+  let M;try{M=memFromFile(JSON.parse(await f.text()))}catch(err){bsay('That file is not a saved briefing.');return}
+  await applyMem(M,{map:true});bsay('Opened '+f.name);$('#bundo').hidden=true;
+});
+let brCleared=null,bnewArm=0;
+$('#bnew').addEventListener('click',async()=>{
+  const b=$('#bnew');
+  if(rec){bsay('Finish the video export first.');return}
+  if(!bnewArm||performance.now()-bnewArm>4000){const t=bnewArm=performance.now();b.textContent='Press again to clear';setTimeout(()=>{if(bnewArm===t){bnewArm=0;b.textContent='New briefing'}},4000);return}
+  bnewArm=0;b.textContent='New briefing';
+  brCleared=await toMem();
+  const s=JSON.parse(JSON.stringify(brCleared.state));
+  s.name='';s.conv.names=['',''];s.conv.cues=[];s.tk.on=false;Object.assign(s.lay,{four:false,spin2:false,spin4:false,i2:0,i4:0});
+  try{const r=JSON.parse(s.map.radar);r.contacts=[];r.combats=[];s.map.radar=JSON.stringify(r)}catch(e){}
+  try{const q=JSON.parse(s.map.feats);q.urb=[];q.roads=[];s.map.feats=JSON.stringify(q)}catch(e){}
+  await applyMem({state:s,b1:[],b2:[],b4:[],pbg:brCleared.pbg,voice:null},{map:true});
+  $('#bundo').hidden=false;bsay('New briefing. Undo New briefing brings the last one back.');
+});
+$('#bundo').addEventListener('click',async()=>{if(!brCleared||rec)return;await applyMem(brCleared,{map:true});brCleared=null;$('#bundo').hidden=true;bsay('Your briefing is back.')});
+$('#bsave').addEventListener('click',brSave);$('#bsave2').addEventListener('click',brSave);
+$('#helpb').addEventListener('click',()=>openTab(curTab==='help'?null:'help'));
+if(!document.fullscreenEnabled||SMALL.matches)$('#fs').hidden=true;   // phones have no fullscreen for pages
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.go)));
+document.querySelectorAll('[data-do]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.do;
+  if(d==='map')$('#five').click();else if(d==='planet'){openTab('radar');edSetTab('planet')}else if(d==='play')$('#play').click();else if(d==='rec')$('#rec').click();else if(d==='save')brSave()}));
+[['#snm','#nm'],['#snmb','#nmb']].forEach(([a,b])=>$(a).addEventListener('input',e=>{$(b).value=e.target.value;$(b).dispatchEvent(new Event('input'))}));
+// --- this browser keeps the last briefing (IndexedDB), so a reload brings it back ---
+let bdb=null;const bSig={};let bReady=false,bBusy=false;
+function idb(){return bdb||(bdb=new Promise((res,rej)=>{try{const r=indexedDB.open('mbBriefNato',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbPut(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const imgSig=()=>[slots.b1.list,slots.b2.list,slots.b4.list].map(l=>l.map(x=>x?x.length+x.slice(-24):'-').join('|')).join('#')+(pbg.url?pbg.url.length:0);
+async function brAuto(){
+  if(!bReady||bBusy)return;bBusy=true;
+  try{
+    const st=brState(),s1=JSON.stringify(st);if(s1!==bSig.st){await idbPut('state',st);bSig.st=s1}
+    if(rec)throw 0;   // pictures and the voice wait until the recording has finished
+    const s2=imgSig();if(s2!==bSig.img){const M=await toMem();await idbPut('img',{b1:M.b1,b2:M.b2,b4:M.b4,pbg:M.pbg});bSig.img=s2}
+    const s3=voice&&voice.buf===buf?'f'+voice.name+voice.bytes.byteLength:buf?'g'+buf.length:'-';
+    if(s3!==bSig.v){const M=await toMem();await idbPut('voice',M.voice);bSig.v=s3}
+  }catch(e){}
+  bBusy=false;
+}
+(async()=>{
+  let got=false;
+  try{
+    const [st,img,v]=await Promise.all(['state','img','voice'].map(k=>idbGet(k)));
+    if(st||(img&&(img.b1.length||img.b2.length||img.b4.length))||v){
+      await applyMem({state:st||{},b1:img?img.b1:[],b2:img?img.b2:[],b4:img?img.b4:[],pbg:img?img.pbg:pbg.url,voice:v||null},{map:false});
+      got=!!(v||(img&&(img.b1.length||img.b2.length||img.b4.length))||(st&&st.name));
+      if(got)bsay('Reopened your last briefing'+(st&&st.name?': '+st.name:'')+'.');
+    }
+  }catch(e){}
+  if(!got&&SMALL.matches&&!lsGet('mbSeen')&&!curTab)openTab('start');
+  try{localStorage.setItem('mbSeen','1')}catch(e){}
+  bReady=true;setInterval(brAuto,2500);
+})();
+addEventListener('pagehide',()=>{brAuto()});
+let brSoon=0;document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#bar')){clearTimeout(brSoon);brSoon=setTimeout(brAuto,400)}},true);   // typed names and settings are kept within a momentdocument.addEventListener('visibilitychange',()=>{if(document.hidden)brAuto()});
+// --- Start tab: what is done, what is left ---
+function startUI(){
+  const L=(k,done,txt)=>{const li=document.querySelector('.steps [data-st='+k+']');li.classList.toggle('done',!!done);const sm=li.querySelector('small');if(sm.textContent!==txt)sm.textContent=txt};
+  L('voice',buf,buf?(voice&&voice.buf===buf?voice.name:'Sample voice')+' · '+fmtT(buf.duration):'The recording everything plays along to. MP3, WAV or OGG.');
+  const a=slots.b1.list[0],b=slots.b1.list[1],na=$('#nm').value.trim(),nb=$('#nmb').value.trim();
+  L('spk',a&&na,a||na?[a?'Portrait A loaded':'No portrait A yet',na||'Speaker A has no name',b?'portrait B loaded':'',nb].filter(Boolean).join(' · '):'Who is speaking: a portrait and a name, and a second speaker if you want one.');
+  const n2=slots.b2.list.length;L('logo',n2,n2?n2+(n2>1?' pictures. Tap box 2 to step through them.':' picture'):'A faction logo or mission images for box 2.');
+  L('map',radar.on&&radar.contacts.length,radar.on?radar.contacts.length+' unit'+(radar.contacts.length===1?'':'s')+' on the map':'Turn on the radar box to show a battle map.');
+  const mb=document.querySelector('[data-do=map]'),mt=radar.on?'Hide the radar box':'Show the radar box';if(mb.textContent!==mt)mb.textContent=mt;
+  L('planet',P.on,P.on?'Opens on '+P.name+' and dives to '+P.site+'.':'Open the briefing from orbit and dive to the battle.');
+  const nc=cues.filter(c=>c.t>0).length;L('cues',nc,nc?nc+' cue'+(nc>1?'s':'')+' on the timeline':autoOn?'Speakers switch every '+autoSec+' s':'Switch speakers and boxes at set moments.');
+  L('out',lastVid,lastVid?'Exported '+lastVid.name:'Preview, export the video, and save the briefing file.');
+  const pb=document.querySelector('[data-do=play]');pb.disabled=!buf;pb.textContent=playing?'Stop':'Play';document.querySelector('[data-do=rec]').disabled=$('#rec').disabled;
+  for(const [x,y] of [['#snm','#nm'],['#snmb','#nmb']])if(document.activeElement!==$(x)&&$(x).value!==$(y).value)$(x).value=$(y).value;
+}
+// ===== Cue timeline: the voice as a waveform, with every cue on it =====
+const tl=$('#tl');let tlSel=null,tlDrag=null,tlHits=[],tlU=[],wpk={buf:null,p:null};
+const TLN={four:['Box 4','Extra window'],five:['Radar','Radar box'],hide1:['Portrait','Portrait'],hide2:['Logo','Logo'],spin2:['Spin','Logo spin'],spin4:['Spin 4','Box 4 spin'],img2:['Pic ','Logo picture '],img4:['Pic4 ','Box 4 picture '],tick:['Ticker','Ticker'],terr:['3D','3D map'],planet:['Orbit','Planet']};
+const spkName=n=>($(n?'#nmb':'#nm').value.trim())||('Speaker '+(n?'B':'A'));
+function cueText(c){
+  if('s' in c)return 'Switch to '+spkName(c.s);
+  if(c.a==='planet')return c.v==='in'?'Dive to the battle':'Pull back to orbit';
+  const n=TLN[c.a]||[c.a,c.a];if(c.a.slice(0,3)==='img')return n[1]+(c.v+1);
+  if(c.a.slice(0,4)==='hide')return n[1]+(c.v?' hidden':' shown');return n[1]+(c.v?' on':' off');
+}
+function cueChip(c){
+  if(c.a==='planet')return c.v==='in'?'Dive':'Orbit';const n=TLN[c.a]||[c.a];
+  if(c.a.slice(0,3)==='img')return n[0]+(c.v+1);const on=c.a.slice(0,4)==='hide'?!c.v:c.v;return n[0]+(on?' +':' \u2212');
+}
+$('#tla').innerHTML=[['s|0','Switch to speaker A'],['s|1','Switch to speaker B'],['four|true','Show extra window (box 4)'],['four|false','Hide extra window (box 4)'],['five|true','Show radar box'],['five|false','Hide radar box'],
+  ['hide1|true','Hide portrait'],['hide1|false','Show portrait'],['hide2|true','Hide logo'],['hide2|false','Show logo'],['spin2|true','Start logo spin'],['spin2|false','Stop logo spin'],
+  ['tick|true','Ticker on'],['tick|false','Ticker off'],['terr|true','3D map on'],['terr|false','3D map off'],['planet|"in"','Dive to the battle'],['planet|"out"','Pull back to orbit']].map(([v,t])=>'<option value=\''+v+'\'>'+t+'</option>').join('');
+const tlDur=()=>buf?buf.duration:Math.max(30,...cues.map(c=>c.t+5));
+const tlSort=()=>{cues.sort((a,b)=>a.t-b.t);cueDone={};cuen()};
+function tlPush(){tlU.push(JSON.stringify(cues));if(tlU.length>40)tlU.shift();$('#tlundo').disabled=false}
+const tlLocked=()=>cueRec&&playing;
+function tlInfo(){
+  const c=tlSel&&cues.includes(tlSel)?tlSel:null;tlSel=c;
+  const n=cues.filter(q=>q.t>0).length,t=tlLocked()?'Recording cues live. The timeline updates when you stop.':c?cueText(c)+' at '+fmtT(c.t):n?n+' cue'+(n>1?'s':'')+'. Tap a marker to edit it, drag to move it.':'No cues yet. Add one below, or record them live.';
+  if($('#tlinfo').textContent!==t)$('#tlinfo').textContent=t;
+  $('#tltw').hidden=$('#tldel').hidden=!c||tlLocked();if(c&&document.activeElement!==$('#tlt'))$('#tlt').value=c.t;
+}
+function drawTL(){
+  const d=window.devicePixelRatio||1,w=tl.clientWidth,h=tl.clientHeight;if(!w||!h)return;
+  if(tl.width!==Math.round(w*d)||tl.height!==Math.round(h*d)){tl.width=Math.round(w*d);tl.height=Math.round(h*d)}
+  const c=tl.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+  const D=tlDur(),X=t=>10+(w-20)*Math.min(1,t/D),FF='12px "Segoe UI",Arial,sans-serif';
+  const wy=34,wh=h-52;
+  if(buf){
+    if(wpk.buf!==buf){const ch=buf.getChannelData(0),n=500,p=new Float32Array(n),st=Math.max(1,Math.floor(ch.length/n));let mx=1e-4;
+      for(let i=0;i<n;i++){let m=0;const e=Math.min(ch.length,(i+1)*st);for(let j=i*st;j<e;j+=3){const v=Math.abs(ch[j]);if(v>m)m=v}p[i]=m;if(m>mx)mx=m}
+      for(let i=0;i<n;i++)p[i]/=mx;wpk={buf,p}}
+    c.fillStyle='rgba('+T.sc+',.25)';const p=wpk.p,n=p.length,bw=Math.max(1,(w-20)/n);
+    for(let i=0;i<n;i++){const hh=Math.max(.5,p[i]*wh/2);c.fillRect(10+(w-20)*i/n,wy+wh/2-hh,bw,hh*2)}
+  }else{c.fillStyle=getComputedStyle(document.body).getPropertyValue('--dim')||'#888';c.font=FF;c.textAlign='center';c.fillText('Load a voice file to see its waveform',w/2,wy+wh/2+4)}
+  // time marks
+  const step=[1,2,5,10,15,30,60,120,300].find(s=>(w-20)*s/D>=56)||600;
+  c.fillStyle='rgba('+T.sc+',.6)';c.font='11px "Segoe UI",Arial,sans-serif';c.textAlign='center';
+  for(let t=0;t<=D+.01;t+=step){const x=X(t);c.fillRect(x,h-15,1,4);c.fillText(fmtT(t).replace(/\.0$/,''),Math.min(w-14,Math.max(14,x)),h-2)}
+  tlHits=[];
+  // who is speaking
+  const sc=cues.filter(q=>'s' in q);
+  for(let i=0;i<sc.length;i++){const a=X(sc[i].t),b=i+1<sc.length?X(sc[i+1].t):X(D);
+    c.fillStyle=sc[i].s?'rgba(255,190,70,.35)':'rgba('+T.sc+',.32)';c.fillRect(a,4,Math.max(1,b-a),20);
+    c.save();c.beginPath();c.rect(a,4,Math.max(0,b-a-2),20);c.clip();c.fillStyle='#fff';c.font=FF;c.textAlign='left';c.fillText(spkName(sc[i].s),a+(sc[i].t>0?8:4),18);c.restore();
+    if(sc[i].t>0){c.fillStyle=sc[i]===tlSel?'#fff':'rgba(255,255,255,.75)';c.fillRect(a-1.5,2,3,24);tlHits.push({c:sc[i],x0:a-9,x1:a+9,y0:0,y1:28})}}
+  // box changes
+  const acts=cues.filter(q=>q.a&&q.t>0),ends=[-1e9,-1e9,-1e9];c.font='bold 11px "Segoe UI",Arial,sans-serif';c.textAlign='left';
+  for(const q of acts){const x=X(q.t),lab=cueChip(q),tw=c.measureText(lab).width+10;let l=ends.findIndex(e=>e<x-2);if(l<0)l=ends.indexOf(Math.min(...ends));
+    const y=wy+l*20;ends[l]=x+tw;const sel=q===tlSel;
+    c.fillStyle='rgba(255,255,255,.5)';c.fillRect(x,y,1,h-15-y);
+    c.fillStyle=sel?'#fff':'rgba(10,14,12,.88)';c.fillRect(x,y,tw,17);c.strokeStyle=sel?'#fff':'rgba('+T.sc+',.9)';c.lineWidth=1;c.strokeRect(x+.5,y+.5,tw-1,16);
+    c.fillStyle=sel?'#000':'#fff';c.fillText(lab,x+5,y+12.5);tlHits.push({c:q,x0:x-6,x1:x+tw+2,y0:y-3,y1:y+20})}
+  if(playing){const x=X(pbtime());c.fillStyle='#ff5a5a';c.fillRect(x-1,0,2,h)}
+}
+function tlAt(e){const r=tl.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,r.width]}
+tl.addEventListener('pointerdown',e=>{
+  if(tlLocked())return;const [x,y]=tlAt(e);let hit=null;
+  for(const q of tlHits)if(x>=q.x0&&x<=q.x1&&y>=q.y0&&y<=q.y1)hit=q;
+  if(!hit){let best=14;for(const q of tlHits){const dd=Math.abs(x-(q.c.t/tlDur()*(tl.clientWidth-20)+10));if(dd<best&&Math.abs(y-(q.y0+q.y1)/2)<26){best=dd;hit=q}}}
+  if(!hit){tlSel=null;tlInfo();return}
+  tlPush();tlSel=hit.c;tlDrag={dx:x-(10+(tl.clientWidth-20)*hit.c.t/tlDur()),moved:false};try{tl.setPointerCapture(e.pointerId)}catch(_){}tlInfo();
+});
+tl.addEventListener('pointermove',e=>{if(!tlDrag||!tlSel)return;const [x,,w]=tlAt(e),D=tlDur();tlSel.t=Math.round(Math.max(.1,Math.min(D,(x-tlDrag.dx-10)/(w-20)*D))*10)/10;tlDrag.moved=true;tlInfo()});
+const tlUp=()=>{if(!tlDrag)return;if(!tlDrag.moved){tlU.pop();$('#tlundo').disabled=!tlU.length}tlDrag=null;tlSort();tlInfo()};
+tl.addEventListener('pointerup',tlUp);tl.addEventListener('pointercancel',tlUp);
+$('#tlt').addEventListener('change',e=>{if(!tlSel)return;const v=+e.target.value;if(!isFinite(v))return;tlPush();tlSel.t=Math.round(Math.max(.1,Math.min(tlDur(),v))*10)/10;tlSort();tlInfo()});
+$('#tldel').addEventListener('click',()=>{if(!tlSel)return;tlPush();cues.splice(cues.indexOf(tlSel),1);tlSel=null;tlSort();tlInfo()});
+$('#tlundo').addEventListener('click',()=>{if(!tlU.length||tlLocked())return;cues=JSON.parse(tlU.pop());tlSel=null;$('#tlundo').disabled=!tlU.length;tlSort();tlInfo()});
+$('#tlab').addEventListener('click',()=>{
+  if(tlLocked())return;const [a,vs]=$('#tla').value.split('|'),v=JSON.parse(vs),t=Math.round(Math.max(.1,Math.min(tlDur(),+$('#tlat').value||0))*10)/10;
+  tlPush();let q;
+  if(a==='s'){if(!cues.some(x=>'s' in x&&x.t===0))cues.push({t:0,s:v?0:1});q={t,s:v}}
+  else{if(typeof v==='boolean'&&!cues.some(x=>x.a===a&&x.t===0))cues.push({t:0,a,v:!v});q={t,a,v}}
+  cues.push(q);tlSel=q;tlSort();tlInfo();
+});
+$('#cuec').addEventListener('click',()=>{tlSel=null;tlInfo()});
+let uxT=0;
+function uxTick(){
+  if(curTab==='conv'&&!$('#bar').classList.contains('hidden')){drawTL();if(playing&&document.activeElement!==$('#tlat'))$('#tlat').value=pbtime().toFixed(1);const n=performance.now();if(n-uxT>250){uxT=n;tlInfo()}}
+  else if(curTab==='start'){const n=performance.now();if(n-uxT>400){uxT=n;startUI()}}
 }
 
 function tick(){
-  animStep();planetTick();
+  animStep();uxTick();planetTick();
   fadeStep();tkStep();terStep();
   level();followSpeaker();
   drawScope(ctx,0,0,cv.width,cv.height);
